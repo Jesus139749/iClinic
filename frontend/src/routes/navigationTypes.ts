@@ -4,6 +4,7 @@ export type AppointmentStackParamList = {
   DetalhesClinica: { clinicId: number };
   EscolherEspecialidade: { clinicId: number };
   EscolherMedico: { clinicId: number; specialty: string };
+  SeleccionarHorario: { clinicId: number; specialty: string; doctorId: number };
 };
 
 export type RootStackParamList = {

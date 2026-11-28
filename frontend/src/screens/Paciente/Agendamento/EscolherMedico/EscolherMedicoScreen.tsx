@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../../components/Button";
 import { ErrorBox, Loading } from "../../../../components/Feedback";
@@ -49,10 +49,11 @@ export default function EscolherMedicoScreen({ route, navigation }: SelectDoctor
   function handleContinue() {
     if (!selectedDoctor) return;
 
-    Alert.alert(
-      "Próxima etapa indisponível",
-      `A escolha de data e horário ainda não está disponível. Médico selecionado: ${selectedDoctor.name}.`,
-    );
+    navigation.navigate("SeleccionarHorario", {
+      clinicId,
+      specialty,
+      doctorId: selectedDoctor.id,
+    });
   }
 
   return (
