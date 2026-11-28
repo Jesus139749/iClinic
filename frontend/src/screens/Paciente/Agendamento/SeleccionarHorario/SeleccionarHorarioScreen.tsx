@@ -142,15 +142,7 @@ export default function SeleccionarHorarioScreen({
     <SafeAreaView className="flex-1 bg-[#F5F9FE]" edges={["bottom"]}>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pb-6">
         <View className="mb-5 mt-3 flex-row items-center">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-            onPress={() => navigation.goBack()}
-            className="h-10 w-10 items-center justify-center rounded-full bg-white"
-          >
-            <Ionicons name="arrow-back" size={21} color="#2F80ED" />
-          </Pressable>
-          <Text className="ml-3 flex-1 text-xl font-extrabold text-slate-800">
+          <Text className="flex-1 text-xl font-extrabold text-slate-800">
             Selecionar Data e Horário
           </Text>
           <Pressable

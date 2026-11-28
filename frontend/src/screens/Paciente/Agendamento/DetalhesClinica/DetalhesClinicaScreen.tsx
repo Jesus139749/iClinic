@@ -70,13 +70,6 @@ export default function DetalhesClinicaScreen({ route, navigation }: ClinicDetai
               <Ionicons name="medkit-outline" size={56} color="#64748B" />
             </View>
           )}
-          <Pressable
-            accessibilityLabel="Voltar"
-            onPress={() => navigation.goBack()}
-            className="absolute left-5 top-4 h-10 w-10 items-center justify-center rounded-full bg-white"
-          >
-            <Ionicons name="arrow-back" size={21} color="#2F80ED" />
-          </Pressable>
         </View>
 
         <View className="-mt-5 rounded-t-3xl bg-[#F5F9FE] px-5 pt-5">

@@ -59,15 +59,6 @@ export default function EscolherMedicoScreen({ route, navigation }: SelectDoctor
   return (
     <SafeAreaView className="flex-1 bg-[#F5F9FE]" edges={["bottom"]}>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pb-6">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Voltar"
-          onPress={() => navigation.goBack()}
-          className="mb-5 mt-3 h-10 w-10 items-center justify-center rounded-full bg-white"
-        >
-          <Ionicons name="arrow-back" size={21} color="#2F80ED" />
-        </Pressable>
-
         <Text className="text-2xl font-extrabold text-slate-800">Escolha um médico</Text>
         <Text className="mt-2 text-sm leading-5 text-slate-500">
           Selecione um profissional que atenda à especialidade escolhida.
