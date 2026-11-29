@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Loading } from "../../../../components/Feedback";
 import { useLoad } from "../../../../hooks/useLoad";
 import { getClinic } from "../../../../services/clinicSearchService";
+import { ClinicLocationMap } from "./components/ClinicLocationMap";
 import type { ClinicDetailsProps } from "./interfaces/ClinicDetailsProps";
 import type { ClinicDoctorCardProps } from "./interfaces/ClinicDoctorCardProps";
 import type { DetailsSectionProps } from "./interfaces/DetailsSectionProps";
@@ -88,6 +89,12 @@ export default function DetalhesClinicaScreen({ route, navigation }: ClinicDetai
               </View>
             ) : null}
           </View>
+
+          {clinic.latitude !== null && clinic.longitude !== null ? (
+            <DetailsSection title="Localização">
+              <ClinicLocationMap name={clinic.name} latitude={clinic.latitude} longitude={clinic.longitude} />
+            </DetailsSection>
+          ) : null}
 
           {clinic.specialties.length > 0 ? (
             <DetailsSection title="Especialidades disponíveis">

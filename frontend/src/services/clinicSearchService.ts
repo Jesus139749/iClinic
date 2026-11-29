@@ -17,7 +17,13 @@ export interface ClinicDoctor {
 
 export interface ClinicDetail extends ClinicListItem {
   phone: string | null;
+  latitude: number | null;
+  longitude: number | null;
   doctors: ClinicDoctor[];
+}
+
+function isNullableNumber(value: unknown): value is number | null {
+  return typeof value === "number" || value === null;
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -65,6 +71,8 @@ function isClinicDetail(value: unknown): value is ClinicDetail {
   const clinic = value as unknown as Record<string, unknown>;
   return (
     isNullableString(clinic.phone) &&
+    isNullableNumber(clinic.latitude) &&
+    isNullableNumber(clinic.longitude) &&
     Array.isArray(clinic.doctors) &&
     clinic.doctors.every(isClinicDoctor)
   );
