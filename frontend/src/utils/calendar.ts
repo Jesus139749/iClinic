@@ -44,6 +44,18 @@ export function formatDayHeader(dateKey: string): string {
   return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]}, ${SHORT_WEEK_DAYS[date.getDay()]}`;
 }
 
+export function addDays(dateKey: string, amount: number): string {
+  const date = new Date(`${dateKey}T00:00:00`);
+  date.setDate(date.getDate() + amount);
+  return toDateKey(date);
+}
+
+/** Ex.: "12 jan 2026". */
+export function formatShortDate(dateKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00`);
+  return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()].toLowerCase()} ${date.getFullYear()}`;
+}
+
 export function formatDate(dateKey: string): string {
   return new Date(`${dateKey}T00:00:00`).toLocaleDateString("pt-BR");
 }

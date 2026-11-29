@@ -115,7 +115,7 @@ export default function SeleccionarHorarioScreen({
 
     setBooking(true);
     try {
-      const appointment = await bookAppointment(selectedSlot.id);
+      const appointment = await bookAppointment(selectedSlot.id, specialty);
       Alert.alert(
         "Consulta agendada",
         `${appointment.doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.`,

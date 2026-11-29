@@ -93,11 +93,18 @@ model ScheduleSlot {
   @@index([doctorId, date])
 }
 
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+}
+
 model Appointment {
-  id        Int      @id @default(autoincrement())
-  slotId    Int      @unique
+  id        Int               @id @default(autoincrement())
+  slotId    Int               @unique
   patientId Int
-  createdAt DateTime @default(now())
+  status    AppointmentStatus @default(PENDING)
+  specialty String?
+  createdAt DateTime          @default(now())
 
   slot    ScheduleSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
   patient User         @relation(fields: [patientId], references: [id], onDelete: Cascade)
