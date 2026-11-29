@@ -25,7 +25,13 @@
     "plugins": [
       "expo-secure-store",
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O iClinic usa sua localização para mostrar a rota até a clínica."
+        }
+      ]
     ]
   }
 }

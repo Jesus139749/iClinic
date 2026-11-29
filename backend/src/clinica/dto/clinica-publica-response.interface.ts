@@ -15,5 +15,7 @@ export interface ClinicaMedicoPublico {
 
 export interface ClinicaDetalhe extends ClinicaListItem {
   phone: string | null;
+  latitude: number | null;
+  longitude: number | null;
   doctors: ClinicaMedicoPublico[];
 }

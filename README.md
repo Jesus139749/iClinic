@@ -142,6 +142,10 @@ npm run web        # navegador
 | GET    | `/clinica/especialidades` | JWT (`CLINICA`) | Lista as especialidades com a contagem de médicos |
 | POST   | `/clinica/especialidades` | JWT (`CLINICA`) | Cadastra uma especialidade        |
 | DELETE | `/clinica/especialidades/:id` | JWT (`CLINICA`) | Remove uma especialidade sem médicos |
+| GET    | `/clinica`          | JWT (`PACIENTE`)  | Lista clínicas (filtro `?search=`)      |
+| GET    | `/clinica/:id`      | JWT (`PACIENTE`)  | Detalhes da clínica, com médicos e `latitude`/`longitude` |
+
+As coordenadas da clínica são obtidas do endereço via [Nominatim](https://nominatim.openstreetmap.org) (OpenStreetMap) no cadastro e na edição de endereço. Se a clínica não tiver coordenadas (cadastrada antes dessa funcionalidade ou com geocodificação que falhou), `latitude`/`longitude` vêm `null` e o app não mostra o mapa. A rota exibida no app é calculada pelo [OSRM](https://project-osrm.org) público.
 
 ### Autenticação
 

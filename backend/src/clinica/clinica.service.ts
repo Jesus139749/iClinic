@@ -19,6 +19,16 @@ import {
 import { ClinicaResponse } from './dto/clinica-response.interface';
 import { CreateClinicaDto } from './dto/create-clinica.dto';
 import { UpdateClinicaProfileDto } from './dto/update-clinica-profile.dto';
+import { GeocodingService } from './geocoding.service';
+
+const addressFields = [
+  'street',
+  'number',
+  'neighborhood',
+  'city',
+  'state',
+  'postalCode',
+] as const;
 
 const publicClinicInclude = {
   user: true,
@@ -36,7 +46,10 @@ type PublicClinic = Prisma.ClinicGetPayload<{
 
 @Injectable()
 export class ClinicaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly geocoding: GeocodingService,
+  ) {}
 
   async create(createClinicaDto: CreateClinicaDto) {
     const {
@@ -78,6 +91,13 @@ export class ClinicaService {
     }
 
     const passwordHash = await hash(password, 12);
+    const coordinates = await this.geocoding.geocode({
+      street: street.trim(),
+      number: number.trim(),
+      city: city.trim(),
+      state,
+      postalCode,
+    });
 
     await this.prisma.user.create({
       data: {
@@ -96,6 +116,8 @@ export class ClinicaService {
             city: city.trim(),
             state,
             postalCode,
+            latitude: coordinates?.latitude ?? null,
+            longitude: coordinates?.longitude ?? null,
           },
         },
       },
@@ -139,6 +161,25 @@ export class ClinicaService {
     if (dto.city !== undefined) clinicData.city = dto.city.trim();
     if (dto.state !== undefined) clinicData.state = dto.state;
     if (dto.postalCode !== undefined) clinicData.postalCode = dto.postalCode;
+
+    // Regra: endereço alterado exige recalcular as coordenadas usadas no mapa.
+    if (addressFields.some((field) => dto[field] !== undefined)) {
+      const current = await this.prisma.clinic.findUnique({
+        where: { userId: user.sub },
+      });
+
+      if (current) {
+        const coordinates = await this.geocoding.geocode({
+          street: dto.street?.trim() ?? current.street,
+          number: dto.number?.trim() ?? current.number,
+          city: dto.city?.trim() ?? current.city,
+          state: dto.state ?? current.state,
+          postalCode: dto.postalCode ?? current.postalCode,
+        });
+        clinicData.latitude = coordinates?.latitude ?? null;
+        clinicData.longitude = coordinates?.longitude ?? null;
+      }
+    }
 
     if (Object.keys(clinicData).length > 0) {
       userData.clinic = { update: clinicData };
@@ -274,6 +315,8 @@ export class ClinicaService {
     return {
       ...this.toListItem(clinic),
       phone: clinic.user.phone,
+      latitude: clinic.latitude,
+      longitude: clinic.longitude,
       doctors: clinic.doctors.map((doctor) => ({
         id: doctor.id,
         name: doctor.name,

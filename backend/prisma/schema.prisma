@@ -43,8 +43,10 @@ model Clinic {
   city         String
   state        String
   postalCode   String
+  latitude     Float?
+  longitude    Float?
 
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   doctors      Doctor[]
   specialties  Specialty[]
 }
