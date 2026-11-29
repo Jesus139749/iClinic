@@ -35,7 +35,8 @@ function getErrorMessage(payload: unknown, status: number, auth: boolean): strin
   if (status === 401 && auth) {
     return "Sua sessão expirou. Volte à tela de login e entre novamente.";
   }
-  if (status === 409 && auth) {
+  // Demais conflitos (CRM, horário reservado...) usam a mensagem do backend.
+  if (status === 409 && message === "E-mail já cadastrado") {
     return "Este e-mail já está sendo utilizado por outra conta.";
   }
   if (typeof message === "string") return message;
