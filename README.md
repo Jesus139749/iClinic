@@ -142,8 +142,14 @@ npm run web        # navegador
 | GET    | `/clinica/especialidades` | JWT (`CLINICA`) | Lista as especialidades com a contagem de médicos |
 | POST   | `/clinica/especialidades` | JWT (`CLINICA`) | Cadastra uma especialidade        |
 | DELETE | `/clinica/especialidades/:id` | JWT (`CLINICA`) | Remove uma especialidade sem médicos |
+| GET    | `/clinica/agenda?doctorId=&month=` | JWT (`CLINICA`) | Agenda do médico no mês (`YYYY-MM`) |
+| POST   | `/clinica/agenda/horarios` | JWT (`CLINICA`) | Cadastra horários de 30 min de um médico em uma data |
+| DELETE | `/clinica/agenda/horarios/:id` | JWT (`CLINICA`) | Remove um horário livre (`409` se reservado) |
+| DELETE | `/clinica/agenda/turno?doctorId=&date=&shift=` | JWT (`CLINICA`) | Remove os horários livres de um turno |
 | GET    | `/clinica`          | JWT (`PACIENTE`)  | Lista clínicas (filtro `?search=`)      |
 | GET    | `/clinica/:id`      | JWT (`PACIENTE`)  | Detalhes da clínica, com médicos e `latitude`/`longitude` |
+| GET    | `/clinica/:clinicId/medicos/:doctorId/disponibilidade?month=` | JWT (`PACIENTE`) | Horários futuros do médico no mês |
+| POST   | `/paciente/agendamentos` | JWT (`PACIENTE`)  | Reserva um horário (`{ "slotId": 1 }`) |
 
 As coordenadas da clínica são obtidas do endereço via [Nominatim](https://nominatim.openstreetmap.org) (OpenStreetMap) no cadastro e na edição de endereço. Se a clínica não tiver coordenadas (cadastrada antes dessa funcionalidade ou com geocodificação que falhou), `latitude`/`longitude` vêm `null` e o app não mostra o mapa. A rota exibida no app é calculada pelo [OSRM](https://project-osrm.org) público.
 
@@ -210,6 +216,17 @@ Todas as rotas exigem JWT com `role` `CLINICA` e só enxergam dados da própria 
 
 Respostas: `400` para dados inválidos ou especialidade de outra clínica, `404` para clínica/médico/especialidade inexistente e `409` para CRM ou especialidade duplicados. `DELETE /clinica/especialidades/:id` responde `204`, ou `409` se algum médico ainda usa a especialidade.
 
+### Agenda de horários
+
+A clínica cadastra horários por médico e por data, em três turnos: **Manhã** (08:00–12:00), **Tarde** (13:00–18:00) e **Noite** (18:00–21:00). Cada horário começa em hora cheia ou meia hora e termina 30 minutos depois (ex.: 08:00–08:30).
+
+```json
+POST /clinica/agenda/horarios
+{ "doctorId": 1, "date": "2026-12-10", "startTimes": ["08:00", "08:30"] }
+```
+
+Horários fora dos turnos ou no passado (fuso `America/Sao_Paulo`) retornam `400`; horários já cadastrados são ignorados. A agenda (`GET /clinica/agenda`) e a disponibilidade do paciente devolvem `{ clinicId, doctorId, month, days: [{ date, status, slots: [{ id, startsAt, endsAt, period, status }] }] }`, em que `status` é `available` (sem agendamento) ou `unavailable` (reservado) e `period` é `morning`, `afternoon` ou `evening`. O paciente reserva com `POST /paciente/agendamentos`; uma segunda reserva do mesmo horário retorna `409`.
+
 ## Modelo de dados
 
 Definido em `backend/prisma/schema.prisma`:
@@ -218,6 +235,8 @@ Definido em `backend/prisma/schema.prisma`:
 - **Clinic**: vinculada a um `User`; `cnpj` (único) e endereço completo
 - **Doctor**: vinculado a uma `Clinic`; `name`, `crm` (único), `phone`, `image` (bytes), `active`, e N:N com `Specialty`
 - **Specialty**: catálogo de especialidades de uma `Clinic`; `name` (único por clínica)
+- **ScheduleSlot**: horário de 30 min de um `Doctor`; `date` + `startTime` (`HH:mm`), único por médico
+- **Appointment**: reserva de um `ScheduleSlot` (1:1) por um paciente (`User`)
 
 ## Estrutura dos projetos
 
@@ -225,6 +244,7 @@ Definido em `backend/prisma/schema.prisma`:
 backend/
 ├── prisma/            # schema, migrations e PrismaService
 ├── src/
+│   ├── agenda/        # horários dos médicos e agendamentos
 │   ├── auth/          # login, JWT, guards e decorator de roles
 │   ├── clinica/       # cadastro de clínicas
 │   ├── medico/        # médicos e especialidades da clínica

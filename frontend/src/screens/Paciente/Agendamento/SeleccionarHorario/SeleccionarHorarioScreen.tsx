@@ -5,27 +5,25 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../../components/Button";
 import { ErrorBox, Loading } from "../../../../components/Feedback";
 import { useLoad } from "../../../../hooks/useLoad";
-import { getClinic } from "../../../../services/clinicSearchService";
-import type {
-  AvailabilityDay,
-  AvailabilityPeriod,
-  AvailabilitySlot,
-  DoctorAvailability,
+import { getRequestErrorMessage } from "../../../../services/apiClient";
+import {
+  bookAppointment,
+  getDoctorAvailability,
+  type AvailabilityDay,
+  type AvailabilitySlot,
+  type DoctorAvailability,
 } from "../../../../services/appointmentAvailabilityService";
+import { getClinic } from "../../../../services/clinicSearchService";
+import {
+  WEEK_DAYS,
+  addMonths,
+  formatDate,
+  getCalendarCells,
+  getMonthKey,
+  startOfMonth,
+} from "../../../../utils/calendar";
+import { SHIFTS } from "../../../../utils/shifts";
 import type { SelectAppointmentTimeProps } from "./interfaces/SelectAppointmentTimeProps";
-
-const WEEK_DAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
-const PERIODS: AvailabilityPeriod[] = ["morning", "afternoon"];
-
-function getDateKey(year: number, month: number, day: number): string {
-  const monthPart = String(month + 1).padStart(2, "0");
-  const dayPart = String(day).padStart(2, "0");
-  return `${year}-${monthPart}-${dayPart}`;
-}
-
-function getPeriodLabel(period: AvailabilityPeriod): string {
-  return period === "morning" ? "Manhã" : "Tarde";
-}
 
 function getDayAvailability(
   availability: DoctorAvailability | null,
@@ -35,46 +33,18 @@ function getDayAvailability(
 }
 
 function isDaySelectable(day: AvailabilityDay | undefined): boolean {
-  return Boolean(
-    day &&
-      day.status !== "unavailable" &&
-      day.slots.some((slot) => slot.status === "available"),
-  );
-}
-
-function getMonthAvailability(
-  availability: DoctorAvailability | null,
-  month: Date,
-): DoctorAvailability | null {
-  if (!availability) return null;
-
-  const monthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
-  return availability.month === monthKey ? availability : null;
-}
-
-function getCalendarCells(month: Date): Array<number | null> {
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const leadingEmptyCells = new Date(year, monthIndex, 1).getDay();
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  const cells: Array<number | null> = [
-    ...Array.from({ length: leadingEmptyCells }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
-  ];
-
-  while (cells.length % 7 !== 0) cells.push(null);
-  return cells;
+  return Boolean(day && day.slots.some((slot) => slot.status === "available"));
 }
 
 function getSlotButtonClassName(slot: AvailabilitySlot, selected: boolean): string {
   if (selected) return "border-[#2F80ED] bg-[#2F80ED]";
-  if (slot.status === "occupied") return "border-slate-200 bg-slate-100";
+  if (slot.status === "unavailable") return "border-slate-200 bg-slate-100";
   return "border-blue-200 bg-white";
 }
 
 function getSlotTextClassName(slot: AvailabilitySlot, selected: boolean): string {
   if (selected) return "font-bold text-white";
-  if (slot.status === "occupied") return "text-slate-400";
+  if (slot.status === "unavailable") return "text-slate-400";
   return "font-semibold text-blue-600";
 }
 
@@ -84,16 +54,19 @@ export default function SeleccionarHorarioScreen({
 }: SelectAppointmentTimeProps) {
   const { clinicId, specialty, doctorId } = route.params;
   const { data: clinic, loading, error, reload } = useLoad(() => getClinic(clinicId), [clinicId]);
-  const [month, setMonth] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
+  const [booking, setBooking] = useState(false);
 
-  // A clínica ainda não fornece dados de disponibilidade por API.
-  const availability: DoctorAvailability | null = null;
-  const monthAvailability = getMonthAvailability(availability, month);
+  const monthKey = getMonthKey(month);
+  const availabilityLoad = useLoad(
+    () => getDoctorAvailability(clinicId, doctorId, monthKey),
+    [clinicId, doctorId, monthKey],
+  );
+  // Ignora a disponibilidade de outro mês enquanto o novo carrega.
+  const monthAvailability =
+    availabilityLoad.data?.month === monthKey ? availabilityLoad.data : null;
   const doctor = clinic?.doctors.find((item) => item.id === doctorId);
   const selectedDay = selectedDate ? getDayAvailability(monthAvailability, selectedDate) : undefined;
   const selectedSlot = selectedDay?.slots.find(
@@ -120,6 +93,12 @@ export default function SeleccionarHorarioScreen({
     );
   }
 
+  function changeMonth(amount: number) {
+    setMonth((current) => addMonths(current, amount));
+    setSelectedDate(null);
+    setSelectedSlotId(null);
+  }
+
   function handleSelectDate(date: string, day: AvailabilityDay | undefined) {
     if (!isDaySelectable(day)) return;
     setSelectedDate(date);
@@ -131,12 +110,29 @@ export default function SeleccionarHorarioScreen({
     setSelectedSlotId(slot.id);
   }
 
-  function handleContinue() {
-    if (!hasValidSelection) return;
+  async function handleConfirm() {
+    if (!selectedSlot || !doctor) return;
+
+    setBooking(true);
+    try {
+      const appointment = await bookAppointment(selectedSlot.id);
+      Alert.alert(
+        "Consulta agendada",
+        `${appointment.doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.`,
+        [{ text: "OK", onPress: () => navigation.getParent()?.goBack() }],
+      );
+    } catch (e) {
+      Alert.alert("Não foi possível agendar", getRequestErrorMessage(e));
+      setSelectedSlotId(null);
+      availabilityLoad.reload();
+    } finally {
+      setBooking(false);
+    }
   }
 
   const monthLabel = month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const calendarCells = getCalendarCells(month);
+  const hasAnySlot = Boolean(monthAvailability && monthAvailability.days.length > 0);
 
   return (
     <SafeAreaView className="flex-1 bg-[#F5F9FE]" edges={["bottom"]}>
@@ -151,7 +147,7 @@ export default function SeleccionarHorarioScreen({
             onPress={() =>
               Alert.alert(
                 "Disponibilidade",
-                "As datas e os horários serão exibidos quando a clínica cadastrar a agenda deste médico.",
+                "Os dias marcados em verde têm horários livres. Cada consulta dura 30 minutos.",
               )
             }
             className="h-10 w-10 items-center justify-center rounded-full bg-white"
@@ -188,9 +184,7 @@ export default function SeleccionarHorarioScreen({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Mês anterior"
-              onPress={() =>
-                setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))
-              }
+              onPress={() => changeMonth(-1)}
               className="h-9 w-9 items-center justify-center rounded-full bg-blue-50"
             >
               <Ionicons name="chevron-back" size={18} color="#2F80ED" />
@@ -199,9 +193,7 @@ export default function SeleccionarHorarioScreen({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Próximo mês"
-              onPress={() =>
-                setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))
-              }
+              onPress={() => changeMonth(1)}
               className="h-9 w-9 items-center justify-center rounded-full bg-blue-50"
             >
               <Ionicons name="chevron-forward" size={18} color="#2F80ED" />
@@ -220,28 +212,22 @@ export default function SeleccionarHorarioScreen({
           </View>
 
           <View className="flex-row flex-wrap">
-            {calendarCells.map((dayNumber, index) => {
-              if (!dayNumber) return <View key={`empty-${index}`} className="h-10 w-[14.28%]" />;
+            {calendarCells.map((cell) => {
+              if (!cell.inMonth) return <View key={cell.date} className="h-10 w-[14.28%]" />;
 
-              const date = getDateKey(month.getFullYear(), month.getMonth(), dayNumber);
-              const dayAvailability = getDayAvailability(monthAvailability, date);
+              const dayAvailability = getDayAvailability(monthAvailability, cell.date);
               const selectable = isDaySelectable(dayAvailability);
-              const selected = date === selectedDate;
-              const indicatorColor =
-                dayAvailability?.status === "available"
-                  ? "#22C55E"
-                  : dayAvailability?.status === "partial"
-                    ? "#F59E0B"
-                    : "#CBD5E1";
+              const selected = cell.date === selectedDate;
+              const indicatorColor = dayAvailability?.status === "available" ? "#22C55E" : "#CBD5E1";
 
               return (
                 <Pressable
-                  key={date}
+                  key={cell.date}
                   accessibilityRole="button"
-                  accessibilityLabel={`${dayNumber} de ${monthLabel}`}
+                  accessibilityLabel={`${cell.day} de ${monthLabel}`}
                   accessibilityState={{ disabled: !selectable, selected }}
                   disabled={!selectable}
-                  onPress={() => handleSelectDate(date, dayAvailability)}
+                  onPress={() => handleSelectDate(cell.date, dayAvailability)}
                   className={`h-10 w-[14.28%] items-center justify-center rounded-full ${
                     selected ? "bg-[#2F80ED]" : ""
                   }`}
@@ -255,7 +241,7 @@ export default function SeleccionarHorarioScreen({
                           : "text-slate-300"
                     }`}
                   >
-                    {dayNumber}
+                    {cell.day}
                   </Text>
                   {dayAvailability ? (
                     <View
@@ -271,7 +257,6 @@ export default function SeleccionarHorarioScreen({
           <View className="mt-4 flex-row flex-wrap justify-center gap-x-4 gap-y-2 border-t border-slate-100 pt-4">
             {[
               { label: "Disponível", color: "#22C55E" },
-              { label: "Parcial", color: "#F59E0B" },
               { label: "Indisponível", color: "#CBD5E1" },
             ].map((item) => (
               <View key={item.label} className="flex-row items-center">
@@ -282,23 +267,26 @@ export default function SeleccionarHorarioScreen({
           </View>
         </View>
 
-        {!monthAvailability ? (
+        {availabilityLoad.error ? (
+          <ErrorBox message={availabilityLoad.error} onRetry={availabilityLoad.reload} />
+        ) : !monthAvailability ? (
+          <Loading label="Carregando horários..." />
+        ) : !hasAnySlot ? (
           <View className="mt-4 flex-row items-start rounded-xl bg-blue-50 px-3 py-3">
             <Ionicons name="information-circle-outline" size={18} color="#2F80ED" />
             <Text className="ml-2 flex-1 text-sm leading-5 text-slate-600">
-              A disponibilidade ainda não está cadastrada para este médico.
+              Não há horários cadastrados para este médico neste mês. Tente o próximo mês.
             </Text>
           </View>
         ) : null}
 
         <Text className="mb-3 mt-6 text-base font-bold text-slate-800">Horários</Text>
-        {PERIODS.map((period) => {
-          const slots =
-            selectedDay?.slots.filter((slot) => slot.period === period) ?? [];
+        {SHIFTS.map(({ period, label }) => {
+          const slots = selectedDay?.slots.filter((slot) => slot.period === period) ?? [];
 
           return (
             <View key={period} className="mb-3 rounded-2xl bg-white px-4 py-4">
-              <Text className="mb-3 text-sm font-bold text-slate-700">{getPeriodLabel(period)}</Text>
+              <Text className="mb-3 text-sm font-bold text-slate-700">{label}</Text>
               {slots.length > 0 ? (
                 <View className="flex-row flex-wrap gap-2">
                   {slots.map((slot) => {
@@ -309,10 +297,10 @@ export default function SeleccionarHorarioScreen({
                         key={slot.id}
                         accessibilityRole="button"
                         accessibilityState={{
-                          disabled: slot.status === "occupied",
+                          disabled: slot.status === "unavailable",
                           selected,
                         }}
-                        disabled={slot.status === "occupied"}
+                        disabled={slot.status === "unavailable"}
                         onPress={() => handleSelectSlot(slot)}
                         className={`rounded-lg border px-4 py-2.5 ${getSlotButtonClassName(slot, selected)}`}
                       >
@@ -325,7 +313,7 @@ export default function SeleccionarHorarioScreen({
                 </View>
               ) : (
                 <Text className="text-sm text-slate-400">
-                  Nenhum horário disponível neste período.
+                  {selectedDay ? "Nenhum horário neste período." : "Selecione uma data no calendário."}
                 </Text>
               )}
             </View>
@@ -335,10 +323,10 @@ export default function SeleccionarHorarioScreen({
         {selectedDate && selectedSlot && doctor ? (
           <View className="mt-2 rounded-2xl border border-blue-100 bg-white px-4 py-4">
             <Text className="mb-3 text-base font-bold text-slate-800">Resumo da seleção</Text>
-            <Text className="text-sm text-slate-600">
-              Data: {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("pt-BR")}
+            <Text className="text-sm text-slate-600">Data: {formatDate(selectedDate)}</Text>
+            <Text className="mt-1 text-sm text-slate-600">
+              Horário: {selectedSlot.startsAt} às {selectedSlot.endsAt}
             </Text>
-            <Text className="mt-1 text-sm text-slate-600">Horário: {selectedSlot.startsAt}</Text>
             <Text className="mt-1 text-sm text-slate-600">Médico: {doctor.name}</Text>
             <Text className="mt-1 text-sm text-slate-600">Especialidade: {specialty}</Text>
           </View>
@@ -347,8 +335,10 @@ export default function SeleccionarHorarioScreen({
 
       <View className="border-t border-slate-200 bg-white px-5 py-3">
         <Button
-          label="Continuar para Revisão"
-          onPress={handleContinue}
+          label="Confirmar agendamento"
+          loading={booking}
+          loadingLabel="Agendando..."
+          onPress={handleConfirm}
           disabled={!hasValidSelection}
           className={`w-full ${hasValidSelection ? "" : "opacity-50"}`}
         />

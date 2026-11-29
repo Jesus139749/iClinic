@@ -19,23 +19,24 @@ enum UserType {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
+  id           Int       @id @default(autoincrement())
   name         String
-  email        String   @unique
+  email        String    @unique
   passwordHash String
   phone        String?
   image        Bytes?
   type         UserType
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
   updatedAt    DateTime? @updatedAt
 
   clinic       Clinic?
+  appointments Appointment[]
 }
 
 model Clinic {
-  id           Int    @id @default(autoincrement())
-  userId       Int    @unique
-  cnpj         String @unique
+  id           Int     @id @default(autoincrement())
+  userId       Int     @unique
+  cnpj         String  @unique
   street       String
   number       String
   complement   String?
@@ -46,9 +47,9 @@ model Clinic {
   latitude     Float?
   longitude    Float?
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  doctors      Doctor[]
-  specialties  Specialty[]
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctors     Doctor[]
+  specialties Specialty[]
 }
 
 model Specialty {
@@ -56,23 +57,48 @@ model Specialty {
   clinicId Int
   name     String
 
-  clinic   Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  doctors  Doctor[]
+  clinic  Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctors Doctor[]
 
   @@unique([clinicId, name])
 }
 
 model Doctor {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   clinicId  Int
   name      String
-  crm       String   @unique
+  crm       String    @unique
   phone     String?
   image     Bytes?
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
   updatedAt DateTime? @updatedAt
 
-  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  specialties Specialty[]
+  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  specialties   Specialty[]
+  scheduleSlots ScheduleSlot[]
+}
+
+model ScheduleSlot {
+  id        Int      @id @default(autoincrement())
+  doctorId  Int
+  date      DateTime @db.Date
+  startTime String
+  createdAt DateTime @default(now())
+
+  doctor      Doctor       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  appointment Appointment?
+
+  @@unique([doctorId, date, startTime])
+  @@index([doctorId, date])
+}
+
+model Appointment {
+  id        Int      @id @default(autoincrement())
+  slotId    Int      @unique
+  patientId Int
+  createdAt DateTime @default(now())
+
+  slot    ScheduleSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  patient User         @relation(fields: [patientId], references: [id], onDelete: Cascade)
 }
