@@ -4,7 +4,7 @@ Aplicativo do iClinic em React Native com Expo (SDK 58) e TypeScript, com telas 
 
 ## Configuração
 
-A [API](../backend/README.md) precisa estar rodando. Crie `frontend/.env`:
+O app precisa de uma [API](../backend/README.md) em execução: local ou a remota, em `https://iclinic-0gwq.onrender.com`. Crie `frontend/.env`:
 
 ```env
 EXPO_PUBLIC_API_URL="http://10.0.2.2:3000"
@@ -15,6 +15,7 @@ EXPO_PUBLIC_API_URL="http://10.0.2.2:3000"
 | Emulador Android | `http://10.0.2.2:3000` |
 | Simulador iOS | `http://localhost:3000` |
 | Celular físico | IP do computador na rede, ex.: `http://192.168.1.20:3000` |
+| Qualquer um, usando o backend remoto | `https://iclinic-0gwq.onrender.com` |
 
 A variável é obrigatória. Reinicie o Expo depois de alterá-la.
 
@@ -23,16 +24,6 @@ npm install
 npm start          # menu do Expo (QR code para o Expo Go)
 npm run android    # abre no emulador ou dispositivo Android
 npm run ios        # abre no simulador iOS (apenas macOS)
-```
-
-A versão web não é suportada no momento: `react-dom` e `react-native-web` não estão instalados e o mapa usa um componente nativo.
-
-## Verificação
-
-Não há lint nem testes configurados. Antes de enviar alterações, confira os tipos:
-
-```bash
-npx tsc --noEmit
 ```
 
 ## Tecnologias
