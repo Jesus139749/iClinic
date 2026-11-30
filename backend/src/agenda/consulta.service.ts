@@ -24,6 +24,7 @@ const consultaInclude = {
     },
   },
   patient: { select: { id: true, name: true, email: true, phone: true } },
+  specialty: { select: { name: true } },
 } satisfies Prisma.AppointmentInclude;
 
 type ConsultaWithRelations = Prisma.AppointmentGetPayload<{
@@ -145,6 +146,6 @@ function toConsultaResponse(
     },
     // Consultas antigas não guardam a especialidade: usa a primeira do médico.
     specialty:
-      appointment.specialty ?? slot.doctor.specialties[0]?.name ?? null,
+      appointment.specialty?.name ?? slot.doctor.specialties[0]?.name ?? null,
   };
 }

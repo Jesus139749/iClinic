@@ -6,11 +6,16 @@ export interface ClinicaListItem {
   specialties: string[];
 }
 
+export interface EspecialidadePublica {
+  id: number;
+  name: string;
+}
+
 export interface ClinicaMedicoPublico {
   id: number;
   name: string;
   image: string | null;
-  specialties: string[];
+  specialties: EspecialidadePublica[];
 }
 
 export interface ClinicaDetalhe extends ClinicaListItem {

@@ -321,7 +321,10 @@ export class ClinicaService {
         id: doctor.id,
         name: doctor.name,
         image: this.toDataUri(doctor.image),
-        specialties: doctor.specialties.map((s) => s.name),
+        specialties: doctor.specialties.map((s) => ({
+          id: s.id,
+          name: s.name,
+        })),
       })),
     };
   }
