@@ -19,6 +19,12 @@ Aplicativo mobile em React Native (Expo), acompanhado de uma API em NestJS, que 
 - Ver as consultas por dia, detalhar, confirmar ou cancelar as pendentes
 - Editar o perfil, a foto, o endereço e a senha
 
+## Instalação no Android
+
+[**Baixar o iClinic para Android**](https://expo.dev/accounts/alyssonmths/projects/iClinic/builds/3011405c-10cf-46e7-8c0b-31845706421c)
+
+Abra o link no celular e toque em **Install**. Se o Android pedir, permita a instalação de apps dessa fonte. O app depende da API: ela precisa estar no ar no endereço configurado quando a build foi gerada.
+
 ## Estrutura do repositório
 
 ```text
@@ -91,7 +97,7 @@ Para experimentar o fluxo completo: cadastre uma clínica, crie uma especialidad
 - [Convenções do frontend](frontend/AGENTS.md)
 - [iClinic no Figma](https://www.figma.com/design/BV24ItNLn5pegvgoUrf5uH/iClinic?node-id=0-1&p=f&t=uNYyKXjPqOmybFpL-0)
 - Casos de uso: [v1](docs/iClinic_Casos_De_Uso.pdf) · [v2](docs/iClinic_Casos_De_Uso_v2.pdf)
-- [Diagrama de classes](docs/iClinic_Diagrama_Classes.png)
+- Diagrama de classes: [v1](docs/iClinic_Diagrama_Classes.png) · [v2](docs/iClinic_Diagrama_Classes_v2.png)
 
 ## Desenvolvedores
 
