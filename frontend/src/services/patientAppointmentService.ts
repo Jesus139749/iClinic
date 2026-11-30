@@ -5,6 +5,8 @@ export type PatientAppointmentStatus = "pending" | "confirmed";
 export interface PatientAppointment {
   id: number;
   status: PatientAppointmentStatus;
+  clinicId: number;
+  specialtyId: number | null;
   clinic: { name: string };
   specialty: string | null;
   doctor: { id: number; name: string };
@@ -22,6 +24,8 @@ function isPatientAppointment(value: unknown): value is PatientAppointment {
     isRecord(value) &&
     typeof value.id === "number" &&
     (value.status === "pending" || value.status === "confirmed") &&
+    typeof value.clinicId === "number" &&
+    (typeof value.specialtyId === "number" || value.specialtyId === null) &&
     isRecord(value.clinic) &&
     typeof value.clinic.name === "string" &&
     (typeof value.specialty === "string" || value.specialty === null) &&
@@ -39,6 +43,24 @@ export async function listMyAppointments(): Promise<PatientAppointment[]> {
 
   if (!Array.isArray(payload) || !payload.every(isPatientAppointment)) {
     throw new Error("O servidor retornou uma lista de consultas inválida.");
+  }
+
+  return payload;
+}
+
+export async function reschedulePatientAppointment(
+  appointmentId: number,
+  slotId: number,
+  specialtyId: number,
+): Promise<PatientAppointment> {
+  const payload = await request(
+    "PATCH",
+    `/paciente/agendamentos/${appointmentId}/remarcar`,
+    { slotId, specialtyId },
+  );
+
+  if (!isPatientAppointment(payload)) {
+    throw new Error("O servidor retornou dados de consulta inválidos.");
   }
 
   return payload;

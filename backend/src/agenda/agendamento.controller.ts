@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -42,6 +52,35 @@ export class AgendamentoController {
     @Req() request: AuthenticatedRequest,
   ): Promise<PatientAppointmentResponse[]> {
     return this.agendaService.listPatientAppointments(request.user);
+  }
+
+  @Patch(':id/remarcar')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PACIENTE')
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Token JWT ausente ou inválido.' })
+  @ApiOperation({ summary: 'Remarcar uma consulta do paciente autenticado' })
+  @ApiBody({ type: CreateAppointmentDto })
+  @ApiOkResponse({ description: 'Consulta remarcada.' })
+  @ApiBadRequestResponse({
+    description: 'Horário inválido, passado ou de outro médico.',
+  })
+  @ApiConflictResponse({ description: 'O horário já foi reservado.' })
+  @ApiForbiddenResponse({
+    description: 'Acesso permitido somente para pacientes.',
+  })
+  @ApiNotFoundResponse({ description: 'Consulta ou horário não encontrado.' })
+  reschedule(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateAppointmentDto,
+  ): Promise<PatientAppointmentResponse> {
+    return this.agendaService.reschedulePatientAppointment(
+      request.user,
+      id,
+      dto.slotId,
+      dto.specialtyId,
+    );
   }
 
   @Post()

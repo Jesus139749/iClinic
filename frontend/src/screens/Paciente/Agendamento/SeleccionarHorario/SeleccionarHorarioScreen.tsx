@@ -50,7 +50,13 @@ export default function SeleccionarHorarioScreen({
   route,
   navigation,
 }: SelectAppointmentTimeProps) {
-  const { clinicId, specialtyId, specialty, doctorId } = route.params;
+  const {
+    clinicId,
+    specialtyId,
+    specialty,
+    doctorId,
+    rescheduleAppointmentId,
+  } = route.params;
   const { data: clinic, loading, error, reload } = useLoad(() => getClinic(clinicId), [clinicId]);
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -139,6 +145,9 @@ export default function SeleccionarHorarioScreen({
       appointmentDate: selectedDate,
       startsAt: selectedSlot.startsAt,
       endsAt: selectedSlot.endsAt,
+      ...(rescheduleAppointmentId !== undefined
+        ? { rescheduleAppointmentId }
+        : {}),
     });
   }
 
@@ -347,7 +356,7 @@ export default function SeleccionarHorarioScreen({
 
       <View className="border-t border-slate-200 bg-white px-5 py-3">
         <Button
-          label="Revisar agendamento"
+          label={rescheduleAppointmentId ? "Revisar remarcação" : "Revisar agendamento"}
           onPress={handleContinue}
           disabled={!hasValidSelection}
           className={`w-full ${hasValidSelection ? "" : "opacity-50"}`}

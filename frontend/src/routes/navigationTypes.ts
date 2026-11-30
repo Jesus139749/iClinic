@@ -4,7 +4,13 @@ export type AppointmentStackParamList = {
   DetalhesClinica: { clinicId: number };
   EscolherEspecialidade: { clinicId: number };
   EscolherMedico: { clinicId: number; specialtyId: number; specialty: string };
-  SeleccionarHorario: { clinicId: number; specialtyId: number; specialty: string; doctorId: number };
+  SeleccionarHorario: {
+    clinicId: number;
+    specialtyId: number;
+    specialty: string;
+    doctorId: number;
+    rescheduleAppointmentId?: number;
+  };
   RevisarAgendamento: {
     clinicId: number;
     clinicName: string;
@@ -18,6 +24,7 @@ export type AppointmentStackParamList = {
     appointmentDate: string;
     startsAt: string;
     endsAt: string;
+    rescheduleAppointmentId?: number;
   };
 };
 

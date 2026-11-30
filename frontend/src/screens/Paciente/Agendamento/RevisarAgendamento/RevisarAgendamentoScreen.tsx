@@ -10,6 +10,7 @@ import {
   getRequestErrorMessage,
 } from "../../../../services/apiClient";
 import { bookAppointment } from "../../../../services/appointmentAvailabilityService";
+import { reschedulePatientAppointment } from "../../../../services/patientAppointmentService";
 import { formatDate } from "../../../../utils/calendar";
 import type { ReviewAppointmentProps } from "./interfaces/ReviewAppointmentProps";
 
@@ -65,7 +66,9 @@ export default function RevisarAgendamentoScreen({
     appointmentDate,
     startsAt,
     endsAt,
+    rescheduleAppointmentId,
   } = route.params;
+  const isRescheduling = rescheduleAppointmentId !== undefined;
   const [confirming, setConfirming] = useState(false);
   const confirmationInProgress = useRef(false);
   const hasValidSelection =
@@ -73,6 +76,8 @@ export default function RevisarAgendamentoScreen({
     isValidSlotId(doctorId) &&
     isValidSlotId(specialtyId) &&
     isValidSlotId(slotId) &&
+    (rescheduleAppointmentId === undefined ||
+      isValidSlotId(rescheduleAppointmentId)) &&
     isValidDate(appointmentDate) &&
     Boolean(
       typeof clinicName === "string" &&
@@ -98,10 +103,22 @@ export default function RevisarAgendamentoScreen({
     confirmationInProgress.current = true;
     setConfirming(true);
     try {
-      const appointment = await bookAppointment(slotId, specialtyId);
+      const appointment = isRescheduling
+        ? await reschedulePatientAppointment(
+            rescheduleAppointmentId,
+            slotId,
+            specialtyId,
+          )
+        : await bookAppointment(slotId, specialtyId);
+      const doctorName =
+        "doctor" in appointment ? appointment.doctor.name : appointment.doctorName;
       Alert.alert(
-        appointment.status === "confirmed" ? "Agendamento confirmado" : "Agendamento realizado",
-        `${appointment.doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.${
+        isRescheduling
+          ? "Consulta remarcada"
+          : appointment.status === "confirmed"
+            ? "Agendamento confirmado"
+            : "Agendamento realizado",
+        `${doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.${
           appointment.status === "pending" ? "\nAguardando confirmação da clínica." : ""
         }`,
         [{ text: "OK", onPress: () => navigation.getParent()?.goBack() }],
@@ -110,7 +127,9 @@ export default function RevisarAgendamentoScreen({
       if (error instanceof ApiError && error.status === 409) {
         Alert.alert(
           "Horário não disponível",
-          "Este horário não está mais disponível. Outro paciente pode tê-lo reservado. Volte à seleção para escolher outro horário.",
+          isRescheduling
+            ? "Este horário não está mais disponível. Sua consulta original continua agendada."
+            : "Este horário não está mais disponível. Outro paciente pode tê-lo reservado. Volte à seleção para escolher outro horário.",
           [
             {
               text: "Voltar e escolher outro",
@@ -159,7 +178,7 @@ export default function RevisarAgendamentoScreen({
         contentContainerClassName="px-5 pb-6"
       >
         <Text className="mb-2 mt-3 text-2xl font-extrabold text-slate-800">
-          Revisão do Agendamento
+          {isRescheduling ? "Revisão da Remarcação" : "Revisão do Agendamento"}
         </Text>
         <Text className="mb-5 text-sm leading-5 text-slate-500">
           Confira os dados antes de confirmar sua consulta.
@@ -271,7 +290,7 @@ export default function RevisarAgendamentoScreen({
 
       <View className="gap-2 border-t border-slate-200 bg-white px-5 py-3">
         <Button
-          label="Confirmar Agendamento"
+          label={isRescheduling ? "Confirmar Remarcação" : "Confirmar Agendamento"}
           loading={confirming}
           loadingLabel="Confirmando..."
           onPress={handleConfirm}

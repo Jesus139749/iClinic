@@ -49,7 +49,7 @@ const patientAppointmentInclude = {
         include: {
           clinic: { include: { user: { select: { name: true } } } },
           specialties: {
-            select: { name: true },
+            select: { id: true, name: true },
             orderBy: { name: 'asc' },
           },
         },
@@ -291,6 +291,87 @@ export class AgendaService {
     return appointments.map(toPatientAppointmentResponse);
   }
 
+  async reschedulePatientAppointment(
+    user: AuthenticatedUser,
+    appointmentId: number,
+    slotId: number,
+    specialtyId?: number,
+  ): Promise<PatientAppointmentResponse> {
+    const appointment = await this.prisma.appointment.findFirst({
+      where: { id: appointmentId, patientId: user.sub },
+      include: patientAppointmentInclude,
+    });
+
+    if (!appointment) {
+      throw new NotFoundException('Consulta não encontrada');
+    }
+
+    if (isPast(fromDbDate(appointment.slot.date), appointment.slot.startTime)) {
+      throw new BadRequestException(
+        'Não é possível remarcar uma consulta que já passou',
+      );
+    }
+
+    const slot = await this.prisma.scheduleSlot.findUnique({
+      where: { id: slotId },
+      include: {
+        appointment: { select: { id: true } },
+        doctor: { include: { specialties: true } },
+      },
+    });
+
+    if (!slot || !slot.doctor.active) {
+      throw new NotFoundException('Horário não encontrado');
+    }
+
+    if (slot.id === appointment.slotId) {
+      return toPatientAppointmentResponse(appointment);
+    }
+
+    if (slot.doctorId !== appointment.slot.doctor.id) {
+      throw new BadRequestException(
+        'A remarcação deve manter o mesmo médico',
+      );
+    }
+
+    if (
+      specialtyId === undefined ||
+      !slot.doctor.specialties.some((specialty) => specialty.id === specialtyId)
+    ) {
+      throw new BadRequestException(
+        'Especialidade não atendida por este médico',
+      );
+    }
+
+    if (isPast(fromDbDate(slot.date), slot.startTime)) {
+      throw new BadRequestException('Este horário já passou');
+    }
+
+    if (slot.appointment) {
+      throw new ConflictException('Este horário já foi reservado');
+    }
+
+    try {
+      const updated = await this.prisma.appointment.update({
+        where: { id: appointment.id },
+        data: { slotId: slot.id, specialtyId },
+        include: patientAppointmentInclude,
+      });
+
+      return toPatientAppointmentResponse(updated);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          throw new ConflictException('Este horário já foi reservado');
+        }
+        if (error.code === 'P2025') {
+          throw new NotFoundException('Consulta não encontrada');
+        }
+      }
+      throw error;
+    }
+  }
+
   private async getDay(
     doctorId: number,
     date: string,
@@ -337,6 +418,9 @@ function toPatientAppointmentResponse(
   return {
     id: appointment.id,
     status: appointment.status === 'CONFIRMED' ? 'confirmed' : 'pending',
+    clinicId: slot.doctor.clinicId,
+    specialtyId:
+      appointment.specialtyId ?? slot.doctor.specialties[0]?.id ?? null,
     clinic: { name: slot.doctor.clinic.user.name },
     specialty:
       appointment.specialty?.name ?? slot.doctor.specialties[0]?.name ?? null,
