@@ -1,61 +1,132 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# iClinic — API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST do iClinic em NestJS 11, Prisma 7 e PostgreSQL. Visão geral do projeto no [README principal](../README.md).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Configuração
 
-## Description
+Crie `backend/.env`:
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+| Variável | Obrigatória | Descrição |
+| -------- | ----------- | --------- |
+| `DATABASE_URL` | Sim | Conexão com o PostgreSQL |
+| `JWT_SECRET` | Sim | Segredo que assina os tokens (gere com `openssl rand -base64 32`) |
+| `PORT` | Não | Porta da API (padrão `3000`) |
+| `FRONTEND_ORIGIN` | Não | Origem liberada no CORS (padrão `http://localhost:8081`) |
 
 ```bash
-$ npm install
+npm install
+npx prisma generate --config prisma7.config.ts
+npx prisma migrate deploy --config prisma7.config.ts
+npm run start:dev
 ```
 
-## Compile and run the project
+- API: `http://localhost:3000`
+- Swagger: `http://localhost:3000/swagger` (definição JSON em `/swagger-json`)
 
-```bash
-# development
-$ npm run start
+O Prisma 7 usa configuração própria: passe sempre `--config prisma7.config.ts`. Ao alterar `prisma/schema.prisma`, crie a migration com `npx prisma migrate dev --config prisma7.config.ts` e rode o `generate` de novo. O client é gerado em `src/generated/prisma/` (não versionado e não editar à mão).
 
-# watch mode
-$ npm run start:dev
+## Scripts
 
-# production mode
-$ npm run start:prod
+| Comando | O que faz |
+| ------- | --------- |
+| `npm run start:dev` | API com recarga automática |
+| `npm run build` | Compila para `dist/` |
+| `npm run lint` | ESLint com correção automática |
+| `npm run format` | Prettier em `src/` e `test/` |
+| `npm test` | Testes unitários (Jest) |
+| `npm run test:e2e` | Testes e2e |
+
+**Situação atual dos testes:** ainda não há testes unitários (`npm test` termina com "No tests found"), e o único teste e2e é o do template do Nest, que falha ao carregar o módulo da aplicação.
+
+**Produção:** o script `start:prod` aponta para `dist/main`, mas o build gera `dist/src/main.js`.
+
+## Organização
+
+```text
+backend/
+├── prisma/          # schema, migrations, PrismaService e PrismaModule
+├── src/
+│   ├── agenda/      # horários, disponibilidade, agendamentos e consultas
+│   ├── auth/        # login, JWT, guards e decorator de papéis
+│   ├── clinica/     # cadastro, perfil, busca e geocodificação
+│   ├── medico/      # médicos e especialidades
+│   ├── paciente/    # cadastro e perfil
+│   ├── app.module.ts
+│   └── main.ts
+└── test/            # testes e2e
 ```
 
-## API documentation
+- Em `app.module.ts`, `MedicoModule` e `AgendaModule` precisam vir antes de `ClinicaModule`; caso contrário `GET /clinica/:id` captura rotas como `/clinica/medicos`.
+- Rotas protegidas declaram `@UseGuards(JwtAuthGuard, RolesGuard)` e `@Roles(...)` em cada handler. Sem os guards, a rota fica pública.
+- O `ValidationPipe` global rejeita campos não declarados no DTO (`400`).
 
-With the backend running, open the Swagger UI at [http://localhost:3000/swagger](http://localhost:3000/swagger).
-The API definition is also available at [http://localhost:3000/swagger-json](http://localhost:3000/swagger-json).
+## Autenticação
 
-### Authentication
+`POST /login` recebe `{ "email", "password" }` e devolve `{ "token", "role" }`, com `role` igual a `PACIENTE` ou `CLINICA`. O JWT guarda o ID do usuário em `sub` e expira em uma hora. Envie-o nas rotas protegidas:
 
-Set `JWT_SECRET` in the backend environment to a secure secret before starting the API. Generate one with `openssl rand -base64 32`. `POST /login` returns a signed JWT in `token` and the user's `role` (`PACIENTE` or `CLINICA`). The token contains the user ID in `sub` and expires after one hour. For protected endpoints, send the token in the `Authorization` header using the Bearer scheme. `GET /` requires authentication.
+```http
+Authorization: Bearer <token>
+```
 
-### Clinic registration
+Credenciais erradas ou token inválido retornam `401`; papel sem permissão retorna `403`. Senhas são armazenadas como hash bcrypt e nunca aparecem nas respostas.
 
-`POST /clinica` creates a clinic user and its address. CNPJ, phone, and postal code must be sent as digit-only strings. The request body is documented in Swagger and follows this shape:
+## Rotas
+
+### Públicas
+
+| Método | Rota | Descrição |
+| ------ | ---- | --------- |
+| POST | `/login` | Autentica |
+| POST | `/clinica` | Cadastra uma clínica e seu endereço |
+| POST | `/paciente` | Cadastra um paciente |
+
+### Paciente (JWT `PACIENTE`)
+
+| Método | Rota | Descrição |
+| ------ | ---- | --------- |
+| GET | `/paciente/me` | Perfil do paciente |
+| PATCH | `/paciente/me` | Atualiza nome, e-mail e telefone |
+| PUT | `/paciente/me/image` | Envia a foto de perfil |
+| PUT | `/paciente/me/password` | Altera a senha |
+| GET | `/clinica?search=` | Lista clínicas, filtrando por nome ou especialidade |
+| GET | `/clinica/:id` | Detalhes da clínica, médicos ativos e coordenadas |
+| GET | `/clinica/:clinicId/medicos/:doctorId/disponibilidade?month=` | Horários futuros do médico no mês (`YYYY-MM`) |
+| GET | `/paciente/agendamentos` | Consultas do paciente |
+| POST | `/paciente/agendamentos` | Reserva um horário |
+| PATCH | `/paciente/agendamentos/:id/remarcar` | Troca o horário de uma consulta |
+
+### Clínica (JWT `CLINICA`)
+
+| Método | Rota | Descrição |
+| ------ | ---- | --------- |
+| GET | `/clinica/me` | Perfil da clínica |
+| PATCH | `/clinica/me` | Atualiza dados e endereço (CNPJ não muda) |
+| PUT | `/clinica/me/image` | Envia a foto da clínica |
+| PUT | `/clinica/me/password` | Altera a senha |
+| GET | `/clinica/medicos` | Lista os médicos |
+| GET | `/clinica/medicos/:id` | Retorna um médico |
+| POST | `/clinica/medicos` | Cadastra um médico |
+| PATCH | `/clinica/medicos/:id` | Atualiza, desativa ou reativa um médico |
+| PUT | `/clinica/medicos/:id/image` | Envia a foto do médico |
+| GET | `/clinica/especialidades` | Especialidades com contagem de médicos |
+| POST | `/clinica/especialidades` | Cadastra uma especialidade |
+| DELETE | `/clinica/especialidades/:id` | Remove uma especialidade sem uso |
+| GET | `/clinica/agenda?doctorId=&month=` | Agenda do médico no mês |
+| POST | `/clinica/agenda/horarios` | Cadastra horários em uma data |
+| DELETE | `/clinica/agenda/horarios/:id` | Remove um horário livre |
+| DELETE | `/clinica/agenda/turno?doctorId=&date=&shift=` | Remove os horários livres de um turno |
+| GET | `/clinica/consultas?date=` | Consultas do dia (`YYYY-MM-DD`) |
+| GET | `/clinica/consultas/:id` | Detalhes de uma consulta |
+| PATCH | `/clinica/consultas/:id/confirmar` | Confirma uma consulta |
+| DELETE | `/clinica/consultas/:id` | Cancela uma consulta pendente |
+
+A clínica só enxerga os próprios dados: médicos, horários e consultas de outra clínica retornam `404`.
+
+## Cadastros
+
+### Clínica — `POST /clinica`
+
+CNPJ (14 dígitos), telefone (11) e CEP (8) vão apenas com números. `complement` é opcional.
 
 ```json
 {
@@ -75,11 +146,11 @@ Set `JWT_SECRET` in the backend environment to a secure secret before starting t
 }
 ```
 
-The endpoint responds with `201 Created`, `400 Bad Request` for invalid input, and `409 Conflict` if the e-mail or CNPJ is already registered. Passwords are stored as bcrypt hashes and are never included in the response. Existing scrypt hashes are upgraded to bcrypt after a successful login.
+Responde `201` sem corpo, `400` para dados inválidos e `409` se o e-mail ou o CNPJ já existirem.
 
-### Patient registration
+### Paciente — `POST /paciente`
 
-`POST /paciente` creates a patient account. Send the phone number as 11 digits and use a password between 8 characters and 72 UTF-8 bytes. The request body is:
+Telefone com 11 dígitos e senha de 8 a 72 caracteres.
 
 ```json
 {
@@ -91,61 +162,90 @@ The endpoint responds with `201 Created`, `400 Bad Request` for invalid input, a
 }
 ```
 
-The endpoint responds with `201 Created` and the patient's `id`, `name`, `email`, `phone`, `type`, and `createdAt`; it never returns the password or its hash. Invalid input or mismatched passwords return `400 Bad Request`, and a registered e-mail returns `409 Conflict`.
+Responde `201` sem corpo, `400` para dados inválidos ou senhas divergentes e `409` para e-mail já cadastrado.
 
-To test it in Swagger, start the backend with `npm run start:dev`, open [http://localhost:3000/swagger](http://localhost:3000/swagger), expand **Paciente → POST /paciente**, select **Try it out**, enter the JSON above, and choose **Execute**.
+### Troca de senha
 
-The frontend defaults to `http://localhost:3000` on iOS/web and `http://10.0.2.2:3000` on the Android emulator. For a physical device, configure `EXPO_PUBLIC_API_URL` to use the backend computer's LAN address (for example, `http://192.168.1.20:3000`) and restart Expo.
+`PUT /paciente/me/password` e `PUT /clinica/me/password` recebem `currentPassword`, `newPassword` (8 a 72 caracteres) e `confirmPassword`. Senha atual incorreta retorna `401`.
 
-## Run tests
+### Especialidades e médicos
 
-```bash
-# unit tests
-$ npm run test
+Cadastre primeiro as especialidades (`{ "name": "Dermatologia" }`) e depois o médico:
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```json
+{
+  "name": "Dra. Camila Ferreira",
+  "crm": "123456SP",
+  "phone": "11987654321",
+  "specialtyIds": [1, 2]
+}
 ```
 
-## Deployment
+- `phone` é opcional; `specialtyIds` exige ao menos uma especialidade da própria clínica.
+- A resposta traz `id`, `name`, `crm`, `phone`, `image` (data URI ou `null`), `active` e `specialties`.
+- `PATCH /clinica/medicos/:id` aceita os mesmos campos, todos opcionais, mais `active`.
+- CRM ou especialidade duplicados retornam `409`.
+- Uma especialidade vinculada a médicos ou a consultas não pode ser removida (`409`).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+### Fotos
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+As rotas de imagem usam `multipart/form-data` com o campo `image`: JPEG, PNG ou WebP, até 5 MB. Outro formato retorna `415`, e arquivo grande demais, `413`. As imagens ficam no próprio banco.
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+## Agenda e consultas
+
+### Horários
+
+Cada horário dura 30 minutos, começa em hora cheia ou meia hora e pertence a um turno:
+
+| Turno | `period` / `shift` | Intervalo |
+| ----- | ------------------ | --------- |
+| Manhã | `morning` | 08:00–12:00 |
+| Tarde | `afternoon` | 13:00–18:00 |
+| Noite | `evening` | 18:00–21:00 |
+
+`POST /clinica/agenda/horarios`:
+
+```json
+{ "doctorId": 1, "date": "2026-12-10", "startTimes": ["08:00", "08:30"] }
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+- Horários fora dos turnos ou no passado, e médico inativo, retornam `400`. "Agora" é calculado no fuso `America/Sao_Paulo`.
+- Horários já cadastrados são ignorados.
+- Horário reservado não pode ser removido (`409`); a remoção de um turno mantém os reservados.
 
-## Resources
+A agenda e a disponibilidade devolvem `{ clinicId, doctorId, month, days: [{ date, status, slots: [{ id, startsAt, endsAt, period, status }] }] }`. O `status` é `available` (livre) ou `unavailable` (reservado); o dia é `available` se tiver ao menos um horário livre. A disponibilidade do paciente omite horários passados.
 
-Check out a few resources that may come in handy when working with NestJS:
+### Agendamento pelo paciente
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```json
+{ "slotId": 1, "specialtyId": 1 }
+```
 
-## Support
+- `specialtyId` é opcional na reserva, mas precisa ser atendida pelo médico (`400`).
+- Horário passado retorna `400`; horário já reservado, `409`.
+- `GET /paciente/agendamentos` devolve `{ id, status, clinicId, specialtyId, clinic: { name }, specialty, doctor: { id, name }, date, startsAt, endsAt }`.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+**Remarcação** (`PATCH /paciente/agendamentos/:id/remarcar`): recebe o mesmo corpo, com `specialtyId` obrigatório. O novo horário deve ser futuro, livre e do mesmo médico, e a consulta atual não pode ter passado. O status da consulta é mantido, inclusive se já estava confirmada.
 
-## Stay in touch
+### Consultas na clínica
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+Toda consulta nasce `pending` e passa a `confirmed` quando a clínica confirma. Cada item tem o formato `{ id, date, startsAt, endsAt, status, patient: { id, name, email, phone }, doctor: { id, name, crm }, specialty }`.
 
-## License
+Cancelar apaga a consulta, libera o horário e responde `204`. Consultas confirmadas não podem ser canceladas (`409`).
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Localização
+
+As coordenadas da clínica são obtidas do endereço pelo [Nominatim](https://nominatim.openstreetmap.org) (OpenStreetMap) no cadastro e quando o endereço muda. Se a geocodificação falhar, o cadastro prossegue e `latitude`/`longitude` ficam `null`.
+
+## Modelo de dados
+
+Definido em [`prisma/schema.prisma`](prisma/schema.prisma):
+
+| Modelo | Conteúdo |
+| ------ | -------- |
+| `User` | `name`, `email` (único), `passwordHash`, `phone`, `image`, `type` (`PACIENTE` \| `CLINICA`) |
+| `Clinic` | 1:1 com `User`; `cnpj` (único), endereço, `latitude`, `longitude` |
+| `Specialty` | Especialidade de uma clínica; `name` único por clínica; N:N com `Doctor` |
+| `Doctor` | Médico de uma clínica; `name`, `crm` (único), `phone`, `image`, `active` |
+| `ScheduleSlot` | Horário de um médico; `date` + `startTime` (`HH:mm`), único por médico |
+| `Appointment` | Reserva 1:1 de um horário por um paciente; `status` (`PENDING` \| `CONFIRMED`) e `specialtyId` opcional |
