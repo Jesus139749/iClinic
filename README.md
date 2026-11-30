@@ -21,7 +21,7 @@ Aplicativo mobile em React Native (Expo), acompanhado de uma API em NestJS, que 
 
 ## Instalação no Android
 
-[**Baixar o iClinic para Android**](https://expo.dev/accounts/alyssonmths/projects/iClinic/builds/3011405c-10cf-46e7-8c0b-31845706421c)
+[**Baixar o iClinic para Android**](https://expo.dev/accounts/alyssonmths/projects/iClinic/builds/33a13453-6a3b-48e9-9fd5-4ecb044dacf1)
 
 <img src="docs/app_download_qrcode.png" alt="QR code para baixar o iClinic para Android" width="200">
 
