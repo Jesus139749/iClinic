@@ -56,6 +56,16 @@ export function formatShortDate(dateKey: string): string {
   return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()].toLowerCase()} ${date.getFullYear()}`;
 }
 
+const WEEK_DAY_NAMES = [
+  "Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado",
+];
+
+/** Ex.: "18 de Julho de 2025 (Sexta-feira)". */
+export function formatLongDate(dateKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00`);
+  return `${date.getDate()} de ${MONTHS[date.getMonth()]} de ${date.getFullYear()} (${WEEK_DAY_NAMES[date.getDay()]})`;
+}
+
 export function formatDate(dateKey: string): string {
   return new Date(`${dateKey}T00:00:00`).toLocaleDateString("pt-BR");
 }

@@ -16,13 +16,14 @@ const consultaInclude = {
         select: {
           id: true,
           name: true,
+          crm: true,
           clinicId: true,
           specialties: { select: { name: true }, orderBy: { name: 'asc' } },
         },
       },
     },
   },
-  patient: { select: { id: true, name: true, phone: true } },
+  patient: { select: { id: true, name: true, email: true, phone: true } },
 } satisfies Prisma.AppointmentInclude;
 
 type ConsultaWithRelations = Prisma.AppointmentGetPayload<{
@@ -48,6 +49,14 @@ export class ConsultaService {
     });
 
     return appointments.map(toConsultaResponse);
+  }
+
+  async findOne(
+    user: AuthenticatedUser,
+    id: number,
+  ): Promise<ConsultaResponse> {
+    const clinic = await this.resolveClinic(user);
+    return toConsultaResponse(await this.findOwned(clinic.id, id));
   }
 
   async confirm(
@@ -123,8 +132,17 @@ function toConsultaResponse(
     startsAt: slot.startTime,
     endsAt: addThirtyMinutes(slot.startTime),
     status: appointment.status === 'CONFIRMED' ? 'confirmed' : 'pending',
-    patient: { id: patient.id, name: patient.name, phone: patient.phone },
-    doctor: { id: slot.doctor.id, name: slot.doctor.name },
+    patient: {
+      id: patient.id,
+      name: patient.name,
+      email: patient.email,
+      phone: patient.phone,
+    },
+    doctor: {
+      id: slot.doctor.id,
+      name: slot.doctor.name,
+      crm: slot.doctor.crm,
+    },
     // Consultas antigas não guardam a especialidade: usa a primeira do médico.
     specialty:
       appointment.specialty ?? slot.doctor.specialties[0]?.name ?? null,

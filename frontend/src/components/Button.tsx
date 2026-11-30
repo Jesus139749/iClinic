@@ -7,6 +7,11 @@ const VARIANTS = {
     text: "text-base font-bold text-white",
     spinner: "#FFFFFF",
   },
+  success: {
+    box: "h-12 bg-green-600",
+    text: "text-base font-bold text-white",
+    spinner: "#FFFFFF",
+  },
   secondary: {
     box: "h-11 border border-blue-200 bg-blue-50",
     text: "text-sm font-bold text-blue-600",

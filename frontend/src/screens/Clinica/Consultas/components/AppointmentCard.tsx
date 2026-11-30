@@ -1,18 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { APPOINTMENT_STATUS_STYLE } from "../appointmentStatus";
 import type { AppointmentCardProps } from "./interfaces/AppointmentCardProps";
 
-const STATUS_STYLE = {
-  pending: { label: "Pendente", border: "border-l-amber-500", badge: "bg-amber-50", text: "text-amber-600" },
-  confirmed: { label: "Confirmado", border: "border-l-green-500", badge: "bg-green-50", text: "text-green-600" },
-};
-
-export function AppointmentCard({ appointment, busy, onConfirm, onCancel }: AppointmentCardProps) {
-  const style = STATUS_STYLE[appointment.status];
+export function AppointmentCard({ appointment, busy, onPress, onConfirm, onCancel }: AppointmentCardProps) {
+  const style = APPOINTMENT_STATUS_STYLE[appointment.status];
   const doctorLine = [appointment.doctor.name, appointment.specialty].filter(Boolean).join(" · ");
 
   return (
-    <View className={`mb-3 rounded-2xl border border-l-4 border-slate-200 bg-white p-4 ${style.border}`}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      className={`mb-3 rounded-2xl border border-l-4 border-slate-200 bg-white p-4 active:opacity-80 ${style.border}`}
+    >
       <View className="flex-row items-center">
         <Text className="text-base font-bold text-slate-800">{appointment.startsAt}</Text>
         <View className={`ml-2 rounded-full px-2.5 py-1 ${style.badge}`}>
@@ -55,6 +55,6 @@ export function AppointmentCard({ appointment, busy, onConfirm, onCancel }: Appo
           </Pressable>
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }

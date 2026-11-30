@@ -6,7 +6,12 @@ export interface ConsultaResponse {
   startsAt: string;
   endsAt: string;
   status: ConsultaStatus;
-  patient: { id: number; name: string; phone: string | null };
-  doctor: { id: number; name: string };
+  patient: {
+    id: number;
+    name: string;
+    email: string;
+    phone: string | null;
+  };
+  doctor: { id: number; name: string; crm: string };
   specialty: string | null;
 }
