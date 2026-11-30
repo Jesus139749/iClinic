@@ -42,6 +42,10 @@ export class AgendamentoController {
     @Req() request: AuthenticatedRequest,
     @Body() createAppointmentDto: CreateAppointmentDto,
   ): Promise<AppointmentResponse> {
-    return this.agendaService.book(request.user, createAppointmentDto.slotId);
+    return this.agendaService.book(
+      request.user,
+      createAppointmentDto.slotId,
+      createAppointmentDto.specialty,
+    );
   }
 }

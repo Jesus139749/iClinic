@@ -146,10 +146,13 @@ npm run web        # navegador
 | POST   | `/clinica/agenda/horarios` | JWT (`CLINICA`) | Cadastra horários de 30 min de um médico em uma data |
 | DELETE | `/clinica/agenda/horarios/:id` | JWT (`CLINICA`) | Remove um horário livre (`409` se reservado) |
 | DELETE | `/clinica/agenda/turno?doctorId=&date=&shift=` | JWT (`CLINICA`) | Remove os horários livres de um turno |
+| GET    | `/clinica/consultas?date=` | JWT (`CLINICA`) | Consultas da clínica no dia (`YYYY-MM-DD`) |
+| PATCH  | `/clinica/consultas/:id/confirmar` | JWT (`CLINICA`) | Confirma uma consulta pendente |
+| DELETE | `/clinica/consultas/:id` | JWT (`CLINICA`) | Cancela uma consulta pendente (o horário volta a ficar livre) |
 | GET    | `/clinica`          | JWT (`PACIENTE`)  | Lista clínicas (filtro `?search=`)      |
 | GET    | `/clinica/:id`      | JWT (`PACIENTE`)  | Detalhes da clínica, com médicos e `latitude`/`longitude` |
 | GET    | `/clinica/:clinicId/medicos/:doctorId/disponibilidade?month=` | JWT (`PACIENTE`) | Horários futuros do médico no mês |
-| POST   | `/paciente/agendamentos` | JWT (`PACIENTE`)  | Reserva um horário (`{ "slotId": 1 }`) |
+| POST   | `/paciente/agendamentos` | JWT (`PACIENTE`)  | Reserva um horário (`{ "slotId": 1, "specialty": "Cardiologia" }`) |
 
 As coordenadas da clínica são obtidas do endereço via [Nominatim](https://nominatim.openstreetmap.org) (OpenStreetMap) no cadastro e na edição de endereço. Se a clínica não tiver coordenadas (cadastrada antes dessa funcionalidade ou com geocodificação que falhou), `latitude`/`longitude` vêm `null` e o app não mostra o mapa. A rota exibida no app é calculada pelo [OSRM](https://project-osrm.org) público.
 
@@ -225,7 +228,9 @@ POST /clinica/agenda/horarios
 { "doctorId": 1, "date": "2026-12-10", "startTimes": ["08:00", "08:30"] }
 ```
 
-Horários fora dos turnos ou no passado (fuso `America/Sao_Paulo`) retornam `400`; horários já cadastrados são ignorados. A agenda (`GET /clinica/agenda`) e a disponibilidade do paciente devolvem `{ clinicId, doctorId, month, days: [{ date, status, slots: [{ id, startsAt, endsAt, period, status }] }] }`, em que `status` é `available` (sem agendamento) ou `unavailable` (reservado) e `period` é `morning`, `afternoon` ou `evening`. O paciente reserva com `POST /paciente/agendamentos`; uma segunda reserva do mesmo horário retorna `409`.
+Horários fora dos turnos ou no passado (fuso `America/Sao_Paulo`) retornam `400`; horários já cadastrados são ignorados. A agenda (`GET /clinica/agenda`) e a disponibilidade do paciente devolvem `{ clinicId, doctorId, month, days: [{ date, status, slots: [{ id, startsAt, endsAt, period, status }] }] }`, em que `status` é `available` (sem agendamento) ou `unavailable` (reservado) e `period` é `morning`, `afternoon` ou `evening`. O paciente reserva com `POST /paciente/agendamentos`; `specialty` é opcional, mas precisa ser atendida pelo médico (`400` caso contrário); uma segunda reserva do mesmo horário retorna `409`.
+
+Toda consulta nasce **pendente** (`pending`). A clínica lista as consultas do dia em `GET /clinica/consultas?date=YYYY-MM-DD` (`{ id, date, startsAt, endsAt, status, patient: { id, name, phone }, doctor: { id, name }, specialty }`), confirma com `PATCH /clinica/consultas/:id/confirmar` (`confirmed`) ou cancela com `DELETE /clinica/consultas/:id` (`204`). Cancelar apaga a consulta e libera o horário; consultas confirmadas não podem ser canceladas (`409`).
 
 ## Modelo de dados
 
@@ -236,7 +241,7 @@ Definido em `backend/prisma/schema.prisma`:
 - **Doctor**: vinculado a uma `Clinic`; `name`, `crm` (único), `phone`, `image` (bytes), `active`, e N:N com `Specialty`
 - **Specialty**: catálogo de especialidades de uma `Clinic`; `name` (único por clínica)
 - **ScheduleSlot**: horário de 30 min de um `Doctor`; `date` + `startTime` (`HH:mm`), único por médico
-- **Appointment**: reserva de um `ScheduleSlot` (1:1) por um paciente (`User`)
+- **Appointment**: reserva de um `ScheduleSlot` (1:1) por um paciente (`User`); `status` (`PENDING` | `CONFIRMED`) e `specialty` escolhida
 
 ## Estrutura dos projetos
 

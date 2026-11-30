@@ -96,7 +96,7 @@ export default function RevisarAgendamentoScreen({
     confirmationInProgress.current = true;
     setConfirming(true);
     try {
-      const appointment = await bookAppointment(slotId);
+      const appointment = await bookAppointment(slotId, specialty);
       Alert.alert(
         "Agendamento confirmado",
         `${appointment.doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.`,
