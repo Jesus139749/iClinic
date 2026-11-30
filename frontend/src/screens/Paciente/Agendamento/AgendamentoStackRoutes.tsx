@@ -4,6 +4,7 @@ import type { AppointmentStackParamList } from "../../../routes/navigationTypes"
 import ClinicDetailsScreen from "./DetalhesClinica/DetalhesClinicaScreen";
 import EscolherEspecialidadeScreen from "./EscolherEspecialidade/EscolherEspecialidadeScreen";
 import EscolherMedicoScreen from "./EscolherMedico/EscolherMedicoScreen";
+import RevisarAgendamentoScreen from "./RevisarAgendamento/RevisarAgendamentoScreen";
 import SeleccionarHorarioScreen from "./SeleccionarHorario/SeleccionarHorarioScreen";
 
 const Stack = createNativeStackNavigator<AppointmentStackParamList>();
@@ -30,6 +31,11 @@ export default function AppointmentStackRoutes() {
         name="SeleccionarHorario"
         component={SeleccionarHorarioScreen}
         options={{ title: "Selecionar Data e Horário" }}
+      />
+      <Stack.Screen
+        name="RevisarAgendamento"
+        component={RevisarAgendamentoScreen}
+        options={{ title: "Revisão do Agendamento" }}
       />
     </Stack.Navigator>
   );

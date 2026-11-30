@@ -5,9 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../../components/Button";
 import { ErrorBox, Loading } from "../../../../components/Feedback";
 import { useLoad } from "../../../../hooks/useLoad";
-import { getRequestErrorMessage } from "../../../../services/apiClient";
 import {
-  bookAppointment,
   getDoctorAvailability,
   type AvailabilityDay,
   type AvailabilitySlot,
@@ -57,12 +55,12 @@ export default function SeleccionarHorarioScreen({
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
-  const [booking, setBooking] = useState(false);
 
   const monthKey = getMonthKey(month);
   const availabilityLoad = useLoad(
     () => getDoctorAvailability(clinicId, doctorId, monthKey),
     [clinicId, doctorId, monthKey],
+    { onFocus: true },
   );
   // Ignora a disponibilidade de outro mês enquanto o novo carrega.
   const monthAvailability =
@@ -72,7 +70,13 @@ export default function SeleccionarHorarioScreen({
   const selectedSlot = selectedDay?.slots.find(
     (slot) => slot.id === selectedSlotId && slot.status === "available",
   );
-  const hasValidSelection = Boolean(selectedDate && selectedSlot && doctor);
+  const hasValidSelection = Boolean(
+    selectedDate &&
+      selectedSlot &&
+      Number.isInteger(selectedSlot.id) &&
+      selectedSlot.id > 0 &&
+      doctor,
+  );
 
   if (loading) return <Loading fullScreen />;
 
@@ -110,24 +114,31 @@ export default function SeleccionarHorarioScreen({
     setSelectedSlotId(slot.id);
   }
 
-  async function handleConfirm() {
-    if (!selectedSlot || !doctor) return;
-
-    setBooking(true);
-    try {
-      const appointment = await bookAppointment(selectedSlot.id, specialty);
-      Alert.alert(
-        "Consulta agendada",
-        `${appointment.doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.`,
-        [{ text: "OK", onPress: () => navigation.getParent()?.goBack() }],
-      );
-    } catch (e) {
-      Alert.alert("Não foi possível agendar", getRequestErrorMessage(e));
-      setSelectedSlotId(null);
-      availabilityLoad.reload();
-    } finally {
-      setBooking(false);
+  function handleContinue() {
+    if (
+      !selectedDate ||
+      !selectedSlot ||
+      !doctor ||
+      !clinic ||
+      !Number.isInteger(selectedSlot.id) ||
+      selectedSlot.id <= 0
+    ) {
+      return;
     }
+
+    navigation.navigate("RevisarAgendamento", {
+      clinicId,
+      clinicName: clinic.name,
+      clinicAddress: clinic.address,
+      doctorId,
+      doctorName: doctor.name,
+      doctorImage: doctor.image,
+      specialty,
+      slotId: selectedSlot.id,
+      appointmentDate: selectedDate,
+      startsAt: selectedSlot.startsAt,
+      endsAt: selectedSlot.endsAt,
+    });
   }
 
   const monthLabel = month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -335,10 +346,8 @@ export default function SeleccionarHorarioScreen({
 
       <View className="border-t border-slate-200 bg-white px-5 py-3">
         <Button
-          label="Confirmar agendamento"
-          loading={booking}
-          loadingLabel="Agendando..."
-          onPress={handleConfirm}
+          label="Revisar agendamento"
+          onPress={handleContinue}
           disabled={!hasValidSelection}
           className={`w-full ${hasValidSelection ? "" : "opacity-50"}`}
         />
