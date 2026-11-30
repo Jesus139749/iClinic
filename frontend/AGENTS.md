@@ -36,7 +36,7 @@ Regras para qualquer IA ou pessoa que crie ou edite telas e componentes em `fron
 - Não escreva à mão `useEffect` com flags `isCurrent`/`cancelado` nem estados `loadAttempt`.
 
 **Componentes (`src/components/`)**
-- `Button`: variantes `primary | secondary | outline | danger`, com `loading` e `loadingLabel`.
+- `Button`: variantes `primary | success | secondary | outline | danger`, com `loading` e `loadingLabel`.
 - `Loading`, `ErrorBox` (com `onRetry`) e `SuccessBanner`, em `components/Feedback.tsx`.
 - `Section` (card com título) e `ProfileField` (linha de perfil que exibe o valor ou vira campo editável).
 - `Chip` (seleção em filtros/especialidades) e `ChangePasswordForm` (troca de senha completa).

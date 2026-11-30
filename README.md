@@ -147,6 +147,7 @@ npm run web        # navegador
 | DELETE | `/clinica/agenda/horarios/:id` | JWT (`CLINICA`) | Remove um horário livre (`409` se reservado) |
 | DELETE | `/clinica/agenda/turno?doctorId=&date=&shift=` | JWT (`CLINICA`) | Remove os horários livres de um turno |
 | GET    | `/clinica/consultas?date=` | JWT (`CLINICA`) | Consultas da clínica no dia (`YYYY-MM-DD`) |
+| GET    | `/clinica/consultas/:id` | JWT (`CLINICA`) | Detalhes de uma consulta da clínica |
 | PATCH  | `/clinica/consultas/:id/confirmar` | JWT (`CLINICA`) | Confirma uma consulta pendente |
 | DELETE | `/clinica/consultas/:id` | JWT (`CLINICA`) | Cancela uma consulta pendente (o horário volta a ficar livre) |
 | GET    | `/clinica`          | JWT (`PACIENTE`)  | Lista clínicas (filtro `?search=`)      |
@@ -230,7 +231,7 @@ POST /clinica/agenda/horarios
 
 Horários fora dos turnos ou no passado (fuso `America/Sao_Paulo`) retornam `400`; horários já cadastrados são ignorados. A agenda (`GET /clinica/agenda`) e a disponibilidade do paciente devolvem `{ clinicId, doctorId, month, days: [{ date, status, slots: [{ id, startsAt, endsAt, period, status }] }] }`, em que `status` é `available` (sem agendamento) ou `unavailable` (reservado) e `period` é `morning`, `afternoon` ou `evening`. O paciente reserva com `POST /paciente/agendamentos`; `specialty` é opcional, mas precisa ser atendida pelo médico (`400` caso contrário); uma segunda reserva do mesmo horário retorna `409`.
 
-Toda consulta nasce **pendente** (`pending`). A clínica lista as consultas do dia em `GET /clinica/consultas?date=YYYY-MM-DD` (`{ id, date, startsAt, endsAt, status, patient: { id, name, phone }, doctor: { id, name }, specialty }`), confirma com `PATCH /clinica/consultas/:id/confirmar` (`confirmed`) ou cancela com `DELETE /clinica/consultas/:id` (`204`). Cancelar apaga a consulta e libera o horário; consultas confirmadas não podem ser canceladas (`409`).
+Toda consulta nasce **pendente** (`pending`). A clínica lista as consultas do dia em `GET /clinica/consultas?date=YYYY-MM-DD` (`{ id, date, startsAt, endsAt, status, patient: { id, name, email, phone }, doctor: { id, name, crm }, specialty }`), detalha uma consulta com `GET /clinica/consultas/:id` (mesmo formato), confirma com `PATCH /clinica/consultas/:id/confirmar` (`confirmed`) ou cancela com `DELETE /clinica/consultas/:id` (`204`). Cancelar apaga a consulta e libera o horário; consultas confirmadas não podem ser canceladas (`409`).
 
 ## Modelo de dados
 

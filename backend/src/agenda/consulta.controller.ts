@@ -57,6 +57,24 @@ export class ConsultaController {
     return this.consultaService.list(request.user, query.date);
   }
 
+  @Get(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('CLINICA')
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Token JWT ausente ou inválido.' })
+  @ApiOperation({ summary: 'Detalhar uma consulta da clínica' })
+  @ApiOkResponse({ description: 'Dados da consulta.' })
+  @ApiForbiddenResponse({
+    description: 'Acesso permitido somente para clínicas.',
+  })
+  @ApiNotFoundResponse({ description: 'Clínica ou consulta não encontrada.' })
+  findOne(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<ConsultaResponse> {
+    return this.consultaService.findOne(request.user, id);
+  }
+
   @Patch(':id/confirmar')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('CLINICA')

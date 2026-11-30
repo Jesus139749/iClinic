@@ -2,6 +2,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Header } from "../components/Header";
 import ClinicSignUpScreen from "../screens/Clinica/Cadastro/CadastroClinicaScreen";
 import DoctorFormScreen from "../screens/Clinica/Medicos/MedicoFormScreen";
+import { DetalhesConsultaScreen } from "../screens/Clinica/DetalhesConsulta/DetalhesConsultaScreen";
 import ClinicTabRoutes from "../screens/Clinica/tabs/clinicatab.routes";
 import HomeScreen from "../screens/Home/HomeScreen";
 import LoginScreen from "../screens/Login/LoginScreen";
@@ -26,6 +27,7 @@ export default function AppRoutes() {
       <Stack.Screen name="DashboardClinica" component={ClinicTabRoutes} options={withHeader} />
       <Stack.Screen name="CadastroMedico" component={DoctorFormScreen} options={withHeader} />
       <Stack.Screen name="EditarMedico" component={DoctorFormScreen} options={withHeader} />
+      <Stack.Screen name="DetalhesConsulta" component={DetalhesConsultaScreen} options={withHeader} />
     </Stack.Navigator>
   );
 }

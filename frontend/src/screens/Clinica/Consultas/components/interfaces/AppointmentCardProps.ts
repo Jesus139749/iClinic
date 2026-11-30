@@ -3,6 +3,7 @@ import type { ClinicAppointment } from "../../../../../services/appointmentServi
 export interface AppointmentCardProps {
   appointment: ClinicAppointment;
   busy: boolean;
+  onPress: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 }

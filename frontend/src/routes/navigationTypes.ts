@@ -29,6 +29,7 @@ export type RootStackParamList = {
   DashboardClinica: undefined;
   CadastroMedico: undefined;
   EditarMedico: { doctorId: number };
+  DetalhesConsulta: { appointmentId: number };
   Agendamento: NavigatorScreenParams<AppointmentStackParamList>;
 };
 

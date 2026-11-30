@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation, useRoute, type NavigationProp, type ParamListBase } from "@react-navigation/native";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,6 +19,7 @@ import { AppointmentCard } from "./components/AppointmentCard";
 import { DaySwitcher } from "./components/DaySwitcher";
 import { StatusChips } from "./components/StatusChips";
 import type { AppointmentFilters } from "./interfaces/AppointmentFilters";
+import type { AppointmentsRoute } from "./interfaces/AppointmentsRoute";
 import type { StatusCounts } from "./interfaces/StatusCounts";
 
 const NO_FILTERS: AppointmentFilters = { doctorId: null, specialty: null, status: "all" };
@@ -51,6 +53,8 @@ function countByStatus(appointments: ClinicAppointment[]): StatusCounts {
 }
 
 export function ConsultasScreen() {
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
+  const incomingMessage = useRoute<AppointmentsRoute>().params?.message;
   const [date, setDate] = useState(todayKey);
   const [filters, setFilters] = useState<AppointmentFilters>(NO_FILTERS);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -66,6 +70,13 @@ export function ConsultasScreen() {
     [],
     { onFocus: true },
   );
+
+  // Mensagem de sucesso enviada pela tela de detalhes.
+  useEffect(() => {
+    if (!incomingMessage) return;
+    setBanner(incomingMessage);
+    navigation.setParams({ message: undefined });
+  }, [incomingMessage, navigation]);
 
   // O banner some sozinho depois de 4 segundos.
   useEffect(() => {
@@ -153,6 +164,7 @@ export function ConsultasScreen() {
         key={appointment.id}
         appointment={appointment}
         busy={busyId === appointment.id}
+        onPress={() => navigation.getParent()?.navigate("DetalhesConsulta", { appointmentId: appointment.id })}
         onConfirm={() => confirm(appointment)}
         onCancel={() => cancel(appointment)}
       />
