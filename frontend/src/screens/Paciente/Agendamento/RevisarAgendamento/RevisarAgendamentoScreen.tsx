@@ -100,8 +100,10 @@ export default function RevisarAgendamentoScreen({
     try {
       const appointment = await bookAppointment(slotId, specialtyId);
       Alert.alert(
-        "Agendamento confirmado",
-        `${appointment.doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.`,
+        appointment.status === "confirmed" ? "Agendamento confirmado" : "Agendamento realizado",
+        `${appointment.doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.${
+          appointment.status === "pending" ? "\nAguardando confirmação da clínica." : ""
+        }`,
         [{ text: "OK", onPress: () => navigation.getParent()?.goBack() }],
       );
     } catch (error) {

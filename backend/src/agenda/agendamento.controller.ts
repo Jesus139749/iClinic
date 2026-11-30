@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -7,6 +7,7 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -18,11 +19,30 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { AgendaService } from './agenda.service';
 import { AppointmentResponse } from './dto/agenda-response.interface';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
+import { PatientAppointmentResponse } from './dto/patient-appointment-response.interface';
 
 @ApiTags('Agendamento')
 @Controller('paciente/agendamentos')
 export class AgendamentoController {
   constructor(private readonly agendaService: AgendaService) {}
+
+  @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PACIENTE')
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Token JWT ausente ou inválido.' })
+  @ApiOperation({
+    summary: 'Listar os agendamentos do paciente autenticado',
+  })
+  @ApiOkResponse({ description: 'Lista de consultas do paciente.' })
+  @ApiForbiddenResponse({
+    description: 'Acesso permitido somente para pacientes.',
+  })
+  listMine(
+    @Req() request: AuthenticatedRequest,
+  ): Promise<PatientAppointmentResponse[]> {
+    return this.agendaService.listPatientAppointments(request.user);
+  }
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)

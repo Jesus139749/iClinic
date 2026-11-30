@@ -13,6 +13,7 @@ import {
   AvailabilitySlotResponse,
   DoctorAvailabilityResponse,
 } from './dto/agenda-response.interface';
+import { PatientAppointmentResponse } from './dto/patient-appointment-response.interface';
 import { AgendaQueryDto } from './dto/agenda-query.dto';
 import { ClearShiftQueryDto } from './dto/clear-shift-query.dto';
 import { CreateSlotsDto } from './dto/create-slots.dto';
@@ -40,6 +41,27 @@ const slotOrder: Prisma.ScheduleSlotOrderByWithRelationInput[] = [
   { date: 'asc' },
   { startTime: 'asc' },
 ];
+
+const patientAppointmentInclude = {
+  slot: {
+    include: {
+      doctor: {
+        include: {
+          clinic: { include: { user: { select: { name: true } } } },
+          specialties: {
+            select: { name: true },
+            orderBy: { name: 'asc' },
+          },
+        },
+      },
+    },
+  },
+  specialty: { select: { name: true } },
+} satisfies Prisma.AppointmentInclude;
+
+type PatientAppointmentWithRelations = Prisma.AppointmentGetPayload<{
+  include: typeof patientAppointmentInclude;
+}>;
 
 @Injectable()
 export class AgendaService {
@@ -232,6 +254,7 @@ export class AgendaService {
       return {
         id: appointment.id,
         slotId: slot.id,
+        status: appointment.status === 'CONFIRMED' ? 'confirmed' : 'pending',
         date,
         startsAt: slot.startTime,
         endsAt: addThirtyMinutes(slot.startTime),
@@ -250,6 +273,22 @@ export class AgendaService {
       }
       throw error;
     }
+  }
+
+  async listPatientAppointments(
+    user: AuthenticatedUser,
+  ): Promise<PatientAppointmentResponse[]> {
+    const appointments = await this.prisma.appointment.findMany({
+      where: { patientId: user.sub },
+      include: patientAppointmentInclude,
+      orderBy: [
+        { slot: { date: 'asc' } },
+        { slot: { startTime: 'asc' } },
+        { id: 'asc' },
+      ],
+    });
+
+    return appointments.map(toPatientAppointmentResponse);
   }
 
   private async getDay(
@@ -288,6 +327,24 @@ export class AgendaService {
 
     return doctor;
   }
+}
+
+function toPatientAppointmentResponse(
+  appointment: PatientAppointmentWithRelations,
+): PatientAppointmentResponse {
+  const { slot } = appointment;
+
+  return {
+    id: appointment.id,
+    status: appointment.status === 'CONFIRMED' ? 'confirmed' : 'pending',
+    clinic: { name: slot.doctor.clinic.user.name },
+    specialty:
+      appointment.specialty?.name ?? slot.doctor.specialties[0]?.name ?? null,
+    doctor: { id: slot.doctor.id, name: slot.doctor.name },
+    date: fromDbDate(slot.date),
+    startsAt: slot.startTime,
+    endsAt: addThirtyMinutes(slot.startTime),
+  };
 }
 
 function toSlotResponse(slot: SlotWithAppointment): AvailabilitySlotResponse {

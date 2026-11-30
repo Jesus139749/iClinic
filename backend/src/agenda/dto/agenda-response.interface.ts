@@ -26,6 +26,7 @@ export interface DoctorAvailabilityResponse {
 export interface AppointmentResponse {
   id: number;
   slotId: number;
+  status: 'pending' | 'confirmed';
   date: string;
   startsAt: string;
   endsAt: string;

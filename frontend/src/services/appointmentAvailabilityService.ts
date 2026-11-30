@@ -29,6 +29,7 @@ export interface DoctorAvailability {
 export interface Appointment {
   id: number;
   slotId: number;
+  status: "pending" | "confirmed";
   date: string;
   startsAt: string;
   endsAt: string;
@@ -81,6 +82,7 @@ function isAppointment(value: unknown): value is Appointment {
     isRecord(value) &&
     typeof value.id === "number" &&
     typeof value.slotId === "number" &&
+    (value.status === "pending" || value.status === "confirmed") &&
     typeof value.date === "string" &&
     typeof value.startsAt === "string" &&
     typeof value.doctorName === "string"
