@@ -191,7 +191,7 @@ export class AgendaService {
   async book(
     user: AuthenticatedUser,
     slotId: number,
-    specialty?: string,
+    specialtyId?: number,
   ): Promise<AppointmentResponse> {
     const slot = await this.prisma.scheduleSlot.findUnique({
       where: { id: slotId },
@@ -202,13 +202,10 @@ export class AgendaService {
       throw new NotFoundException('Horário não encontrado');
     }
 
-    const requested = specialty?.trim().toLocaleLowerCase('pt-BR');
-    const chosenSpecialty = requested
-      ? slot.doctor.specialties.find(
-          (item) => item.name.toLocaleLowerCase('pt-BR') === requested,
-        )
-      : undefined;
-    if (requested && !chosenSpecialty) {
+    if (
+      specialtyId !== undefined &&
+      !slot.doctor.specialties.some((item) => item.id === specialtyId)
+    ) {
       throw new BadRequestException(
         'Especialidade não atendida por este médico',
       );
@@ -228,7 +225,7 @@ export class AgendaService {
         data: {
           slotId: slot.id,
           patientId: user.sub,
-          specialty: chosenSpecialty?.name ?? null,
+          specialtyId: specialtyId ?? null,
         },
       });
 

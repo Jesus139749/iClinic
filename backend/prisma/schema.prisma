@@ -57,8 +57,9 @@ model Specialty {
   clinicId Int
   name     String
 
-  clinic  Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  doctors Doctor[]
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctors      Doctor[]
+  appointments Appointment[]
 
   @@unique([clinicId, name])
 }
@@ -99,13 +100,16 @@ enum AppointmentStatus {
 }
 
 model Appointment {
-  id        Int               @id @default(autoincrement())
-  slotId    Int               @unique
-  patientId Int
-  status    AppointmentStatus @default(PENDING)
-  specialty String?
-  createdAt DateTime          @default(now())
+  id          Int               @id @default(autoincrement())
+  slotId      Int               @unique
+  patientId   Int
+  status      AppointmentStatus @default(PENDING)
+  specialtyId Int?
+  createdAt   DateTime          @default(now())
 
-  slot    ScheduleSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  patient User         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  slot      ScheduleSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  patient   User         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  specialty Specialty?   @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+
+  @@index([specialtyId])
 }

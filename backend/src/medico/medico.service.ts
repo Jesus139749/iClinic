@@ -194,7 +194,7 @@ export class MedicoService {
 
     const specialty = await this.prisma.specialty.findFirst({
       where: { id, clinicId: clinic.id },
-      include: { _count: { select: { doctors: true } } },
+      include: { _count: { select: { doctors: true, appointments: true } } },
     });
 
     if (!specialty) {
@@ -204,6 +204,12 @@ export class MedicoService {
     if (specialty._count.doctors > 0) {
       throw new ConflictException(
         'Não é possível remover uma especialidade em uso por médicos',
+      );
+    }
+
+    if (specialty._count.appointments > 0) {
+      throw new ConflictException(
+        'Não é possível remover uma especialidade com consultas agendadas',
       );
     }
 

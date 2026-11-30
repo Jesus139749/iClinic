@@ -28,7 +28,7 @@ export interface DoctorInput {
 
 export type UpdateDoctorInput = Partial<DoctorInput> & { active?: boolean };
 
-function isSpecialty(value: unknown): value is Specialty {
+export function isSpecialty(value: unknown): value is Specialty {
   if (!value || typeof value !== "object") {
     return false;
   }

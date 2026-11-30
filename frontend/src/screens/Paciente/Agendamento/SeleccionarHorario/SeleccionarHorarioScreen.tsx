@@ -50,7 +50,7 @@ export default function SeleccionarHorarioScreen({
   route,
   navigation,
 }: SelectAppointmentTimeProps) {
-  const { clinicId, specialty, doctorId } = route.params;
+  const { clinicId, specialtyId, specialty, doctorId } = route.params;
   const { data: clinic, loading, error, reload } = useLoad(() => getClinic(clinicId), [clinicId]);
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -133,6 +133,7 @@ export default function SeleccionarHorarioScreen({
       doctorId,
       doctorName: doctor.name,
       doctorImage: doctor.image,
+      specialtyId,
       specialty,
       slotId: selectedSlot.id,
       appointmentDate: selectedDate,

@@ -45,7 +45,7 @@ export class AgendamentoController {
     return this.agendaService.book(
       request.user,
       createAppointmentDto.slotId,
-      createAppointmentDto.specialty,
+      createAppointmentDto.specialtyId,
     );
   }
 }

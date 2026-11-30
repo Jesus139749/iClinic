@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsInt, IsOptional } from 'class-validator';
 
 export class CreateAppointmentDto {
   @ApiProperty({ example: 1, description: 'ID do horário da agenda' })
@@ -9,11 +9,12 @@ export class CreateAppointmentDto {
   slotId!: number;
 
   @ApiPropertyOptional({
-    example: 'Cardiologia',
-    description: 'Especialidade escolhida (deve ser atendida pelo médico)',
+    example: 1,
+    description:
+      'ID da especialidade escolhida (deve ser atendida pelo médico)',
   })
   @IsOptional()
-  @IsString({ message: 'Especialidade inválida' })
-  @MaxLength(100, { message: 'Especialidade muito longa' })
-  specialty?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'Especialidade inválida' })
+  specialtyId?: number;
 }

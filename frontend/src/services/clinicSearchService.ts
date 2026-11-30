@@ -1,4 +1,5 @@
 import { request } from "./apiClient";
+import { isSpecialty, type Specialty } from "./doctorService";
 
 export interface ClinicListItem {
   id: number;
@@ -12,7 +13,7 @@ export interface ClinicDoctor {
   id: number;
   name: string;
   image: string | null;
-  specialties: string[];
+  specialties: Specialty[];
 }
 
 export interface ClinicDetail extends ClinicListItem {
@@ -59,7 +60,8 @@ function isClinicDoctor(value: unknown): value is ClinicDoctor {
     typeof doctor.id === "number" &&
     typeof doctor.name === "string" &&
     isNullableString(doctor.image) &&
-    isStringArray(doctor.specialties)
+    Array.isArray(doctor.specialties) &&
+    doctor.specialties.every(isSpecialty)
   );
 }
 

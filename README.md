@@ -153,7 +153,7 @@ npm run web        # navegador
 | GET    | `/clinica`          | JWT (`PACIENTE`)  | Lista clínicas (filtro `?search=`)      |
 | GET    | `/clinica/:id`      | JWT (`PACIENTE`)  | Detalhes da clínica, com médicos e `latitude`/`longitude` |
 | GET    | `/clinica/:clinicId/medicos/:doctorId/disponibilidade?month=` | JWT (`PACIENTE`) | Horários futuros do médico no mês |
-| POST   | `/paciente/agendamentos` | JWT (`PACIENTE`)  | Reserva um horário (`{ "slotId": 1, "specialty": "Cardiologia" }`) |
+| POST   | `/paciente/agendamentos` | JWT (`PACIENTE`)  | Reserva um horário (`{ "slotId": 1, "specialtyId": 1 }`) |
 
 As coordenadas da clínica são obtidas do endereço via [Nominatim](https://nominatim.openstreetmap.org) (OpenStreetMap) no cadastro e na edição de endereço. Se a clínica não tiver coordenadas (cadastrada antes dessa funcionalidade ou com geocodificação que falhou), `latitude`/`longitude` vêm `null` e o app não mostra o mapa. A rota exibida no app é calculada pelo [OSRM](https://project-osrm.org) público.
 
@@ -242,7 +242,7 @@ Definido em `backend/prisma/schema.prisma`:
 - **Doctor**: vinculado a uma `Clinic`; `name`, `crm` (único), `phone`, `image` (bytes), `active`, e N:N com `Specialty`
 - **Specialty**: catálogo de especialidades de uma `Clinic`; `name` (único por clínica)
 - **ScheduleSlot**: horário de 30 min de um `Doctor`; `date` + `startTime` (`HH:mm`), único por médico
-- **Appointment**: reserva de um `ScheduleSlot` (1:1) por um paciente (`User`); `status` (`PENDING` | `CONFIRMED`) e `specialty` escolhida
+- **Appointment**: reserva de um `ScheduleSlot` (1:1) por um paciente (`User`); `status` (`PENDING` | `CONFIRMED`) e a `Specialty` escolhida (`specialtyId`)
 
 ## Estrutura dos projetos
 

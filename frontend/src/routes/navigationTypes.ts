@@ -3,8 +3,8 @@ import type { NavigatorScreenParams } from "@react-navigation/native";
 export type AppointmentStackParamList = {
   DetalhesClinica: { clinicId: number };
   EscolherEspecialidade: { clinicId: number };
-  EscolherMedico: { clinicId: number; specialty: string };
-  SeleccionarHorario: { clinicId: number; specialty: string; doctorId: number };
+  EscolherMedico: { clinicId: number; specialtyId: number; specialty: string };
+  SeleccionarHorario: { clinicId: number; specialtyId: number; specialty: string; doctorId: number };
   RevisarAgendamento: {
     clinicId: number;
     clinicName: string;
@@ -12,6 +12,7 @@ export type AppointmentStackParamList = {
     doctorId: number;
     doctorName: string;
     doctorImage: string | null;
+    specialtyId: number;
     specialty: string;
     slotId: number;
     appointmentDate: string;

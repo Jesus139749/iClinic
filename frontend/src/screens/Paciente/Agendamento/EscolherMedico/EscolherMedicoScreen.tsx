@@ -7,28 +7,14 @@ import { ErrorBox, Loading } from "../../../../components/Feedback";
 import { Section } from "../../../../components/Section";
 import { useLoad } from "../../../../hooks/useLoad";
 import { getClinic, type ClinicDoctor } from "../../../../services/clinicSearchService";
-import { normalize } from "../../../../utils/format";
 import type { SelectDoctorProps } from "./interfaces/SelectDoctorProps";
 
-function getDoctorsForSpecialty(doctors: ClinicDoctor[], specialty: string): ClinicDoctor[] {
-  const normalizedSpecialty = normalize(specialty.trim());
-  if (!normalizedSpecialty) return [];
-
-  const matchingDoctors = new Map<number, ClinicDoctor>();
-
-  for (const doctor of doctors) {
-    const servesSpecialty = doctor.specialties.some(
-      (doctorSpecialty) => normalize(doctorSpecialty.trim()) === normalizedSpecialty,
-    );
-
-    if (servesSpecialty) matchingDoctors.set(doctor.id, doctor);
-  }
-
-  return [...matchingDoctors.values()];
+function getDoctorsForSpecialty(doctors: ClinicDoctor[], specialtyId: number): ClinicDoctor[] {
+  return doctors.filter((doctor) => doctor.specialties.some((specialty) => specialty.id === specialtyId));
 }
 
 export default function EscolherMedicoScreen({ route, navigation }: SelectDoctorProps) {
-  const { clinicId, specialty } = route.params;
+  const { clinicId, specialtyId, specialty } = route.params;
   const { data: clinic, loading, error, reload } = useLoad(() => getClinic(clinicId), [clinicId]);
   const [selectedDoctorId, setSelectedDoctorId] = useState<number | null>(null);
 
@@ -43,7 +29,7 @@ export default function EscolherMedicoScreen({ route, navigation }: SelectDoctor
     );
   }
 
-  const doctors = getDoctorsForSpecialty(clinic.doctors, specialty);
+  const doctors = getDoctorsForSpecialty(clinic.doctors, specialtyId);
   const selectedDoctor = doctors.find((doctor) => doctor.id === selectedDoctorId);
 
   function handleContinue() {
@@ -51,6 +37,7 @@ export default function EscolherMedicoScreen({ route, navigation }: SelectDoctor
 
     navigation.navigate("SeleccionarHorario", {
       clinicId,
+      specialtyId,
       specialty,
       doctorId: selectedDoctor.id,
     });

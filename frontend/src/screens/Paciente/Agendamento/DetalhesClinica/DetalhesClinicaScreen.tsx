@@ -32,7 +32,7 @@ function ClinicDoctorCard({ doctor }: ClinicDoctorCardProps) {
         {doctor.name}
       </Text>
       <Text className="mt-1 text-center text-xs text-blue-500" numberOfLines={2}>
-        {doctor.specialties.join(", ")}
+        {doctor.specialties.map((specialty) => specialty.name).join(", ")}
       </Text>
     </View>
   );

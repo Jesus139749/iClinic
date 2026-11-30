@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Loading } from "../../../../components/Feedback";
 import { useLoad } from "../../../../hooks/useLoad";
 import { getClinic, type ClinicDetail } from "../../../../services/clinicSearchService";
+import type { Specialty } from "../../../../services/doctorService";
 import { normalize } from "../../../../utils/format";
 import type { SelectSpecialtyProps } from "./interfaces/SelectSpecialtyProps";
 import type { SpecialtyStyle } from "./interfaces/SpecialtyStyle";
@@ -30,24 +31,20 @@ function getSpecialtyStyle(specialty: string): SpecialtyStyle {
 }
 
 /** Especialidades dos médicos da clínica, sem repetição e em ordem alfabética. */
-function getClinicSpecialties(clinic: ClinicDetail): string[] {
-  const unique = new Map<string, string>();
+function getClinicSpecialties(clinic: ClinicDetail): Specialty[] {
+  const unique = new Map<number, Specialty>();
 
   for (const doctor of clinic.doctors) {
-    for (const specialty of doctor.specialties) {
-      const name = specialty.trim();
-      const key = name.toLocaleLowerCase("pt-BR");
-      if (name && !unique.has(key)) unique.set(key, name);
-    }
+    for (const specialty of doctor.specialties) unique.set(specialty.id, specialty);
   }
 
-  return [...unique.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
 export default function EscolherEspecialidadeScreen({ route, navigation }: SelectSpecialtyProps) {
   const { clinicId } = route.params;
   const { data: clinic, loading, error } = useLoad(() => getClinic(clinicId), [clinicId]);
-  const [selectedSpecialty, setSelectedSpecialty] = useState<string | null>(null);
+  const [selectedSpecialty, setSelectedSpecialty] = useState<Specialty | null>(null);
 
   if (loading) return <Loading fullScreen />;
 
@@ -70,7 +67,11 @@ export default function EscolherEspecialidadeScreen({ route, navigation }: Selec
   function handleContinue() {
     if (!selectedSpecialty) return;
 
-    navigation.navigate("EscolherMedico", { clinicId, specialty: selectedSpecialty });
+    navigation.navigate("EscolherMedico", {
+      clinicId,
+      specialtyId: selectedSpecialty.id,
+      specialty: selectedSpecialty.name,
+    });
   }
 
   return (
@@ -94,12 +95,12 @@ export default function EscolherEspecialidadeScreen({ route, navigation }: Selec
           </Text>
         ) : (
           specialties.map((specialty) => {
-            const selected = selectedSpecialty === specialty;
-            const style = getSpecialtyStyle(specialty);
+            const selected = selectedSpecialty?.id === specialty.id;
+            const style = getSpecialtyStyle(specialty.name);
 
             return (
               <Pressable
-                key={specialty}
+                key={specialty.id}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 onPress={() => setSelectedSpecialty(specialty)}
@@ -113,7 +114,7 @@ export default function EscolherEspecialidadeScreen({ route, navigation }: Selec
                 >
                   <MaterialCommunityIcons name={style.icon} size={24} color={style.color} />
                 </View>
-                <Text className="ml-4 flex-1 text-sm font-semibold text-slate-800">{specialty}</Text>
+                <Text className="ml-4 flex-1 text-sm font-semibold text-slate-800">{specialty.name}</Text>
                 <Ionicons
                   name={selected ? "checkmark-circle" : "ellipse-outline"}
                   size={22}

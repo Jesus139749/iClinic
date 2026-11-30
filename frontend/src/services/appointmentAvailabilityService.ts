@@ -104,8 +104,8 @@ export async function getDoctorAvailability(
   return payload;
 }
 
-export async function bookAppointment(slotId: number, specialty: string): Promise<Appointment> {
-  const payload = await request("POST", "/paciente/agendamentos", { slotId, specialty });
+export async function bookAppointment(slotId: number, specialtyId: number): Promise<Appointment> {
+  const payload = await request("POST", "/paciente/agendamentos", { slotId, specialtyId });
 
   if (!isAppointment(payload)) {
     throw new Error("O servidor retornou dados de agendamento inválidos.");

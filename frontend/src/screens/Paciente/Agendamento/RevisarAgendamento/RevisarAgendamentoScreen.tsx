@@ -59,6 +59,7 @@ export default function RevisarAgendamentoScreen({
     doctorId,
     doctorName,
     doctorImage,
+    specialtyId,
     specialty,
     slotId,
     appointmentDate,
@@ -70,6 +71,7 @@ export default function RevisarAgendamentoScreen({
   const hasValidSelection =
     isValidSlotId(clinicId) &&
     isValidSlotId(doctorId) &&
+    isValidSlotId(specialtyId) &&
     isValidSlotId(slotId) &&
     isValidDate(appointmentDate) &&
     Boolean(
@@ -96,7 +98,7 @@ export default function RevisarAgendamentoScreen({
     confirmationInProgress.current = true;
     setConfirming(true);
     try {
-      const appointment = await bookAppointment(slotId, specialty);
+      const appointment = await bookAppointment(slotId, specialtyId);
       Alert.alert(
         "Agendamento confirmado",
         `${appointment.doctorName}\n${formatDate(appointment.date)}, das ${appointment.startsAt} às ${appointment.endsAt}.`,
